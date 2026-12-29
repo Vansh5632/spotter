@@ -1,0 +1,502 @@
+{
+  "journey_id": "00000000-0000-4000-8000-000000000001",
+  "status": "COMPLETED",
+  "created_at": "2027-01-01T07:00:00Z",
+  "origin": {
+    "name": "Origin A",
+    "longitude": 0,
+    "latitude": 0,
+    "timezone": "UTC"
+  },
+  "destination": {
+    "name": "Destination B",
+    "longitude": 0.867428,
+    "latitude": 0,
+    "timezone": "UTC"
+  },
+  "departure_time": "2027-01-01T08:00:00Z",
+  "load_weight_lbs": 45000,
+  "checkpoint_interval_miles": 25,
+  "routes": [
+    {
+      "route_id": "A",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [0, 0],
+          [0.216857, 0.291078],
+          [0.433714, 0.582157],
+          [0.650571, 0.291078],
+          [0.867428, 0]
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "A-0",
+          "sequence": 0,
+          "longitude": 0,
+          "latitude": 0,
+          "distance_from_origin_miles": 0,
+          "elapsed_seconds": 0,
+          "eta": "2027-01-01T08:00:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T08:00:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "LOW", "risk_score": 1, "reasons": [ "All three measurements are Low." ] }
+        },
+        {
+          "id": "A-1",
+          "sequence": 1,
+          "longitude": 0.216857,
+          "latitude": 0.291078,
+          "distance_from_origin_miles": 25,
+          "elapsed_seconds": 1500,
+          "eta": "2027-01-01T08:25:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 40, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T08:25:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "HIGH", "load_adjusted_wind_risk": "SEVERE", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "SEVERE", "risk_score": 4, "reasons": [ "40 mph wind with a 45,000 lb load raises High to Severe." ] }
+        },
+        {
+          "id": "A-2",
+          "sequence": 2,
+          "longitude": 0.433714,
+          "latitude": 0.582157,
+          "distance_from_origin_miles": 50,
+          "elapsed_seconds": 3600,
+          "eta": "2027-01-01T09:00:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T09:00:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "LOW", "risk_score": 1, "reasons": [ "All three measurements are Low." ] }
+        },
+        {
+          "id": "A-3",
+          "sequence": 3,
+          "longitude": 0.650571,
+          "latitude": 0.291078,
+          "distance_from_origin_miles": 75,
+          "elapsed_seconds": 5400,
+          "eta": "2027-01-01T09:30:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.3, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T09:30:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "HIGH", "snow_risk": "LOW", "final_risk": "HIGH", "risk_score": 3, "reasons": [ "0.30 in/hr rain is High." ] }
+        },
+        {
+          "id": "A-4",
+          "sequence": 4,
+          "longitude": 0.867428,
+          "latitude": 0,
+          "distance_from_origin_miles": 100,
+          "elapsed_seconds": 7200,
+          "eta": "2027-01-01T10:00:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T10:00:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "LOW", "risk_score": 1, "reasons": [ "All three measurements are Low." ] }
+        }
+      ],
+      "segments": [
+        {
+          "id": "A-segment-0",
+          "start_checkpoint_id": "A-0",
+          "end_checkpoint_id": "A-1",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0, 0],
+              [0.216857, 0.291078]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "SEVERE",
+          "risk_score": 4
+        },
+        {
+          "id": "A-segment-1",
+          "start_checkpoint_id": "A-1",
+          "end_checkpoint_id": "A-2",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0.216857, 0.291078],
+              [0.433714, 0.582157]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "SEVERE",
+          "risk_score": 4
+        },
+        {
+          "id": "A-segment-2",
+          "start_checkpoint_id": "A-2",
+          "end_checkpoint_id": "A-3",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0.433714, 0.582157],
+              [0.650571, 0.291078]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "HIGH",
+          "risk_score": 3
+        },
+        {
+          "id": "A-segment-3",
+          "start_checkpoint_id": "A-3",
+          "end_checkpoint_id": "A-4",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0.650571, 0.291078],
+              [0.867428, 0]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "HIGH",
+          "risk_score": 3
+        }
+      ],
+      "summary": {
+        "total_distance_miles": 100,
+        "total_duration_seconds": 7200,
+        "arrival_time": "2027-01-01T10:00:00Z",
+        "low_miles": 0,
+        "moderate_miles": 0,
+        "high_miles": 50,
+        "severe_miles": 50,
+        "no_travel_miles": 0,
+        "unknown_miles": 0,
+        "average_risk": 3.5,
+        "weather_complete": true,
+        "eligibility_status": "ELIGIBLE",
+        "eligibility_reasons": []
+      }
+    },
+    {
+      "route_id": "B",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [0, 0],
+          [0, -0.363848],
+          [0.253, -0.623688],
+          [0.614428, -0.623688],
+          [0.867428, -0.363848],
+          [0.867428, 0]
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "B-0",
+          "sequence": 0,
+          "longitude": 0,
+          "latitude": 0,
+          "distance_from_origin_miles": 0,
+          "elapsed_seconds": 0,
+          "eta": "2027-01-01T08:00:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T08:00:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "LOW", "risk_score": 1, "reasons": [ "All three measurements are Low." ] }
+        },
+        {
+          "id": "B-1",
+          "sequence": 1,
+          "longitude": 0,
+          "latitude": -0.363848,
+          "distance_from_origin_miles": 25,
+          "elapsed_seconds": 1800,
+          "eta": "2027-01-01T08:30:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 30, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T08:30:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "MODERATE", "load_adjusted_wind_risk": "MODERATE", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "MODERATE", "risk_score": 2, "reasons": [ "30 mph wind is Moderate." ] }
+        },
+        {
+          "id": "B-2",
+          "sequence": 2,
+          "longitude": 0.253,
+          "latitude": -0.623688,
+          "distance_from_origin_miles": 50,
+          "elapsed_seconds": 3600,
+          "eta": "2027-01-01T09:00:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 1.2, "forecast_time": "2027-01-01T09:00:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "LOW", "snow_risk": "HIGH", "final_risk": "HIGH", "risk_score": 3, "reasons": [ "1.2 in/hr snowfall is High." ] }
+        },
+        {
+          "id": "B-3",
+          "sequence": 3,
+          "longitude": 0.614428,
+          "latitude": -0.623688,
+          "distance_from_origin_miles": 75,
+          "elapsed_seconds": 5400,
+          "eta": "2027-01-01T09:30:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.15, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T09:30:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "MODERATE", "snow_risk": "LOW", "final_risk": "MODERATE", "risk_score": 2, "reasons": [ "0.15 in/hr rain is Moderate." ] }
+        },
+        {
+          "id": "B-4",
+          "sequence": 4,
+          "longitude": 0.867428,
+          "latitude": -0.363848,
+          "distance_from_origin_miles": 100,
+          "elapsed_seconds": 7200,
+          "eta": "2027-01-01T10:00:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T10:00:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "LOW", "risk_score": 1, "reasons": [ "All three measurements are Low." ] }
+        },
+        {
+          "id": "B-5",
+          "sequence": 5,
+          "longitude": 0.867428,
+          "latitude": 0,
+          "distance_from_origin_miles": 125,
+          "elapsed_seconds": 9000,
+          "eta": "2027-01-01T10:30:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T10:30:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "LOW", "risk_score": 1, "reasons": [ "All three measurements are Low." ] }
+        }
+      ],
+      "segments": [
+        {
+          "id": "B-segment-0",
+          "start_checkpoint_id": "B-0",
+          "end_checkpoint_id": "B-1",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0, 0],
+              [0, -0.363848]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "MODERATE",
+          "risk_score": 2
+        },
+        {
+          "id": "B-segment-1",
+          "start_checkpoint_id": "B-1",
+          "end_checkpoint_id": "B-2",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0, -0.363848],
+              [0.253, -0.623688]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "HIGH",
+          "risk_score": 3
+        },
+        {
+          "id": "B-segment-2",
+          "start_checkpoint_id": "B-2",
+          "end_checkpoint_id": "B-3",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0.253, -0.623688],
+              [0.614428, -0.623688]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "HIGH",
+          "risk_score": 3
+        },
+        {
+          "id": "B-segment-3",
+          "start_checkpoint_id": "B-3",
+          "end_checkpoint_id": "B-4",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0.614428, -0.623688],
+              [0.867428, -0.363848]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "MODERATE",
+          "risk_score": 2
+        },
+        {
+          "id": "B-segment-4",
+          "start_checkpoint_id": "B-4",
+          "end_checkpoint_id": "B-5",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0.867428, -0.363848],
+              [0.867428, 0]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "LOW",
+          "risk_score": 1
+        }
+      ],
+      "summary": {
+        "total_distance_miles": 125,
+        "total_duration_seconds": 9000,
+        "arrival_time": "2027-01-01T10:30:00Z",
+        "low_miles": 25,
+        "moderate_miles": 50,
+        "high_miles": 50,
+        "severe_miles": 0,
+        "no_travel_miles": 0,
+        "unknown_miles": 0,
+        "average_risk": 2.2,
+        "weather_complete": true,
+        "eligibility_status": "ELIGIBLE",
+        "eligibility_reasons": []
+      }
+    },
+    {
+      "route_id": "C",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [0, 0],
+          [0.253, 0.259839],
+          [0.614428, 0.259839],
+          [0.867428, 0]
+        ]
+      },
+      "checkpoints": [
+        {
+          "id": "C-0",
+          "sequence": 0,
+          "longitude": 0,
+          "latitude": 0,
+          "distance_from_origin_miles": 0,
+          "elapsed_seconds": 0,
+          "eta": "2027-01-01T08:00:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T08:00:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "LOW", "risk_score": 1, "reasons": [ "All three measurements are Low." ] }
+        },
+        {
+          "id": "C-1",
+          "sequence": 1,
+          "longitude": 0.253,
+          "latitude": 0.259839,
+          "distance_from_origin_miles": 25,
+          "elapsed_seconds": 1800,
+          "eta": "2027-01-01T08:30:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T08:30:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "LOW", "risk_score": 1, "reasons": [ "All three measurements are Low." ] }
+        },
+        {
+          "id": "C-2",
+          "sequence": 2,
+          "longitude": 0.614428,
+          "latitude": 0.259839,
+          "distance_from_origin_miles": 50,
+          "elapsed_seconds": 3600,
+          "eta": "2027-01-01T09:00:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 48, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T09:00:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "SEVERE", "load_adjusted_wind_risk": "NO_TRAVEL", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "NO_TRAVEL", "risk_score": 5, "reasons": [ "48 mph wind with a 45,000 lb load triggers No Travel at mile 50." ] }
+        },
+        {
+          "id": "C-3",
+          "sequence": 3,
+          "longitude": 0.867428,
+          "latitude": 0,
+          "distance_from_origin_miles": 75,
+          "elapsed_seconds": 5400,
+          "eta": "2027-01-01T09:30:00Z",
+          "timezone": "UTC",
+          "weather": { "wind_speed_mph": 20, "rain_intensity_in_hr": 0.05, "snow_intensity_in_hr": 0, "forecast_time": "2027-01-01T09:30:00Z", "precipitation_period_start": null, "precipitation_period_end": null, "forecast_issued_at": null, "retrieved_at": "2027-01-01T07:00:00Z", "provider": "synthetic", "data_status": "COMPLETE" },
+          "risk": { "wind_risk": "LOW", "load_adjusted_wind_risk": "LOW", "rain_risk": "LOW", "snow_risk": "LOW", "final_risk": "LOW", "risk_score": 1, "reasons": [ "All three measurements are Low." ] }
+        }
+      ],
+      "segments": [
+        {
+          "id": "C-segment-0",
+          "start_checkpoint_id": "C-0",
+          "end_checkpoint_id": "C-1",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0, 0],
+              [0.253, 0.259839]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "LOW",
+          "risk_score": 1
+        },
+        {
+          "id": "C-segment-1",
+          "start_checkpoint_id": "C-1",
+          "end_checkpoint_id": "C-2",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0.253, 0.259839],
+              [0.614428, 0.259839]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "NO_TRAVEL",
+          "risk_score": 5
+        },
+        {
+          "id": "C-segment-2",
+          "start_checkpoint_id": "C-2",
+          "end_checkpoint_id": "C-3",
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [0.614428, 0.259839],
+              [0.867428, 0]
+            ]
+          },
+          "distance_miles": 25,
+          "risk_level": "NO_TRAVEL",
+          "risk_score": 5
+        }
+      ],
+      "summary": {
+        "total_distance_miles": 75,
+        "total_duration_seconds": 5400,
+        "arrival_time": "2027-01-01T09:30:00Z",
+        "low_miles": 25,
+        "moderate_miles": 0,
+        "high_miles": 0,
+        "severe_miles": 0,
+        "no_travel_miles": 50,
+        "unknown_miles": 0,
+        "average_risk": 3.6666666666666665,
+        "weather_complete": true,
+        "eligibility_status": "NO_TRAVEL",
+        "eligibility_reasons": [
+          "48 mph wind with a 45,000 lb load triggers No Travel at mile 50."
+        ]
+      }
+    }
+  ],
+  "recommendation": {
+    "recommended_route_ids": [
+      "B"
+    ],
+    "ranked_route_ids": [
+      "B",
+      "A"
+    ],
+    "excluded_routes": [
+      {
+        "route_id": "C",
+        "reasons": [
+          "48 mph wind with a 45,000 lb load triggers No Travel at mile 50."
+        ]
+      }
+    ],
+    "status": "RECOMMENDED",
+    "explanation": "Route B has zero Severe miles compared with Route A’s 50, despite taking 30 minutes longer. Route C is excluded for 50 No Travel miles."
+  },
+  "warnings": [
+    "Synthetic example for development."
+  ]
+}

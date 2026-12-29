@@ -1,0 +1,35 @@
+name: Phase 1 checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: docker-compose.dev.yml
+    steps:
+      - uses: actions/checkout@v6
+      - name: Create ephemeral local credentials
+        run: |
+          umask 077
+          python3 -c 'import secrets; print("DJANGO_SECRET_KEY=" + secrets.token_urlsafe(48)); print("POSTGRES_PASSWORD=" + secrets.token_urlsafe(48))' > .env
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 120
+      - name: Backend checks
+        run: |
+          docker compose exec -T backend python manage.py check
+          docker compose exec -T backend ruff check .
+          docker compose exec -T backend ruff format --check .
+          docker compose exec -T backend mypy .
+          docker compose exec -T backend pytest -q
+      - name: Frontend checks
+        run: |
+          docker compose exec -T frontend npm run lint
+          docker compose exec -T frontend npm run format:check
+          docker compose exec -T frontend npm run typecheck
+          docker compose exec -T frontend npm test
+          docker compose exec -T frontend npm run build
+      - name: Verify the API through Vite
+        run: curl -fsS http://127.0.0.1:5173/api/v1/health/ | jq -e '.status == "ok"'
