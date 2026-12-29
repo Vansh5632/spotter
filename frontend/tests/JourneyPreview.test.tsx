@@ -1,19 +1,89 @@
-import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, expect, test, vi } from "vitest";
 import JourneyPreview from "../src/JourneyPreview";
+import example from "../../contracts/three-route.json";
 
-test("shows the synthetic journey and the supplied recommendation and exclusion", () => {
-  render(<JourneyPreview />);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+function renderPreview(response: Response) {
+  vi.stubEnv("VITE_MAPTILER_KEY", "");
+  const fetch = vi.fn().mockResolvedValue(response);
+  vi.stubGlobal("fetch", fetch);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <JourneyPreview />
+    </QueryClientProvider>,
+  );
+  return fetch;
+}
+
+test("submits the example, keeps the recommendation when inspecting C, and clears stale results", async () => {
+  const fetch = renderPreview(Response.json(example));
+  expect(screen.queryByText("Recommended")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Evaluate routes" }));
+  await screen.findByText("Recommended");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const [url, options] = fetch.mock.calls[0]!;
+  expect(url).toBe("/api/v1/preview/evaluate/");
+  expect(JSON.parse(options.body)).toEqual({
+    origin: example.origin,
+    destination: example.destination,
+    departure_time: example.departure_time,
+    load_weight_lbs: 45000,
+    checkpoint_interval_miles: 25,
+  });
+  fireEvent.click(screen.getByRole("button", { name: /Route C.*Excluded/ }));
+  fireEvent.click(screen.getByRole("button", { name: /50 mi.*No Travel/ }));
   expect(
-    screen.getByRole("heading", { name: /synthetic journey/i }),
-  ).toBeDefined();
-  expect(screen.getAllByRole("listitem")).toHaveLength(3);
-  expect(screen.getByRole("heading", { name: "Route A" })).toBeDefined();
+    screen.getByRole("region", { name: "Checkpoint details" }).textContent,
+  ).toContain("48 mph");
   expect(
-    screen.getByRole("heading", { name: /Route B.*Recommended/ }),
+    screen.getByRole("button", { name: /Route B.*Recommended/ }),
   ).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Edit trip" }));
+  fireEvent.change(screen.getByLabelText("Cargo weight"), {
+    target: { value: "0" },
+  });
+  expect(screen.queryByText("Recommended")).toBeNull();
   expect(
-    screen.getByRole("heading", { name: /Route C.*Excluded/ }),
-  ).toBeDefined();
-  expect(screen.getByText(/50 mi No Travel/)).toBeDefined();
+    screen.queryByRole("region", { name: "Checkpoint details" }),
+  ).toBeNull();
+});
+
+test("preserves inputs after errors and submits new values", async () => {
+  const fetch = renderPreview(
+    Response.json({ message: "Forecast unavailable." }, { status: 503 }),
+  );
+  fireEvent.change(screen.getByLabelText("Cargo weight"), {
+    target: { value: "0" },
+  });
+  fireEvent.click(screen.getByRole("radio", { name: "50 mi" }));
+  fireEvent.click(screen.getByRole("button", { name: "Evaluate routes" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "Forecast unavailable.",
+  );
+  expect(JSON.parse(fetch.mock.calls[0]![1].body)).toMatchObject({
+    load_weight_lbs: 0,
+    checkpoint_interval_miles: 50,
+  });
+  expect(screen.getByLabelText<HTMLInputElement>("Cargo weight").value).toBe(
+    "0",
+  );
+});
+
+test("rejects negative load and leaves the network untouched", async () => {
+  const fetch = renderPreview(Response.json(example));
+  fireEvent.change(screen.getByLabelText("Cargo weight"), {
+    target: { value: "-1" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Evaluate routes" }));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "zero or more",
+  );
+  expect(fetch).not.toHaveBeenCalled();
 });

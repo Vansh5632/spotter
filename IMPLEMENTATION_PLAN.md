@@ -16,6 +16,23 @@ The master prompt's Phase 1 covers the repository and contract work in P0. The o
 
 **Review point** — The shared example uses illustrative coordinates and the exact checkpoint readings in doc 02. Phase 2A will implement the algorithm against this fixture. Phase 2B will build the actual form and interactive map. The MapTiler key is pending. The forecast matching, duplicate normalization and precision proposals remain open for review.
 
+## Phase 2 — Deterministic evaluation and interactive map
+
+- [x] Test checkpoint placement, timing interpolation, UTC conversion, load rules, risk miles and ranking independently of Django.
+- [x] Connect a development-only POST endpoint to the synthetic road, timing and weather inputs. Validate the returned journey against the Phase 1 contract and expected results.
+- [x] Submit the form, inspect the recommendation and select excluded routes and checkpoints on the map. Verify MapTiler and the fallback in a browser.
+- [x] Run the full checks and inspect the production build for development data and credentials.
+
+**Phase 2 verification** — 124 backend tests and 3 React tests passed with linting, formatting, type checks and the build. The development endpoint calculated B as the winner and excluded C. Chromium verified the live MapTiler basemap at 1440 × 900 and 390 × 844, then exercised the fallback with tiles blocked. Changing cargo to zero made C eligible. Changing spacing to 10 miles exposed missing weather and no eligible winner. The example uses illustrative geometry in southern England with the original times and weather.
+
+**Skills** — Django Expert, Django TDD, Python design, typing, testing and error handling guided the pure algorithm and preview endpoint. UI UX Pro Max, frontend-design, React best practices and composition, shadcn and web design guidelines guided the interface and browser review. The unavailable `impeccable` and `tailwind-design-system` skills were replaced by the approved design document and browser review.
+
+## Phase 3 — Live evaluation and session-scoped persistence
+
+- [ ] Implement and test provider normalization, weather matching, duplicate paths and request failure handling.
+- [ ] Add PostgreSQL migrations, cache expiry, session isolation and retrieval under the permitted storage policy.
+- [ ] Connect the live trip form and verify a real Chicago–Detroit journey. Run all checks before the overlay.
+
 ## Original starting point
 
 The working folder contains the original assessment, project instructions, README, eight planning documents and [TomTom feasibility checks](TOMTOM_PREFLIGHT.md). There is no Git history, application code, dependency lockfile, database schema, application test suite, deployment configuration or CI workflow. P0 has started with provider checks. Owners are roles for assignment, and one developer can cover multiple roles.
@@ -176,9 +193,9 @@ These items come from [doc 08](docs/08-decisions-and-references.md). Proposed va
 |---|---|---|
 | P0 / P2 | Coordinator and Integration | Verify account access, public assessment use, quota accounting, attribution, storage and caching terms. Confirm Open-Meteo plan eligibility and MapTiler domain restrictions and overlay rights. |
 | P0 / P2 | Integration | Verify sections, ferries, waits and restrictions using the tested TomTom Maps v1 contract. Escalate unavailable capabilities before considering a provider change. |
-| P1 / P2 | Core and Integration | Define geometry equality for duplicate routes, numerical tolerance for ties and exact multiples, and treatment of invalid anchors. Test near-equal values without rounding threshold inputs. |
+| P1 / P2 | Core and Integration | Verify the approved duplicate-path rule, integer distances and exact averages. Test near-equal values, invalid anchors and exact multiples. |
 | P2 / P4 | Integration and Frontend | Verify the [approved timezone policy](docs/08-decisions-and-references.md) through the serialized request and checkpoint display. Test missing origin zones, repeated and skipped times and labeled UTC fallback. |
-| P2 | Integration and Core | Confirm precipitation bucket ending at the enclosing hour, including exact-hour behavior. Decide wind interpolation versus nearest valid sample. Verify units, horizon, issue metadata and model freshness. |
+| P2 | Integration and Core | Verify the approved precipitation bucket and wind interpolation policies, units, horizon, issue metadata and model freshness. |
 | P3 | Integration and coordinator | Agree retention, expiry, deletion and session access. Validate proposed 24-hour geocoding, 10-minute routing and 15–30-minute forecast and heatmap caches against terms and freshness. Confirm HTTP schemas, warnings and error precedence. |
 | P5 | Heatmap and Frontend | Choose the exact UTC reference for hour zero. The proposal uses the forecast reference at evaluation. Verify grid projection, buffer width, spacing, 200–400 point starting budget, scale, interpolation, mask and raster replacement. The slider horizon does not cap trip duration. |
 | P6 / P7 | QA and project owner | Confirm quota and performance budgets, EC2 region, instance, storage, DNS, TLS, costs, credentials, deployment approval, migration and recovery path. Select a reproducible real demonstration journey. |

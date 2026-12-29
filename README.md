@@ -1,6 +1,6 @@
 # Spotter — Weather-Aware Truck Routing
 
-**Phase 1** provides a local React preview, Django REST Framework health endpoint, PostgreSQL, a shared API contract and tests. The preview displays the synthetic example from [the algorithm](docs/02-core-algorithm.md#10-worked-end-to-end-synthetic-example). The remaining journey operations are design contracts for later phases.
+**Phase 2** provides a local React planner, Django REST Framework evaluation, PostgreSQL, a shared API contract and tests. The preview evaluates the synthetic example from [the algorithm](docs/02-core-algorithm.md#10-worked-end-to-end-synthetic-example).
 
 **Goal** — Help a truck driver compare route alternatives by weather at estimated arrival times, load-aware risk and travel duration. The [assignment](reference/fs-assessment-spotter.pdf) and [project instructions](AGENTS.md) define the scope.
 
@@ -39,7 +39,9 @@ curl -fsS http://127.0.0.1:8000/api/v1/health/
 curl -fsS http://127.0.0.1:5173/api/v1/health/
 ```
 
-Both endpoints should return `{"status":"ok"}`. Open [the development preview](http://127.0.0.1:5173/) to see the three routes, the recommendation for B and the exclusion of C. The preview is development-only. The production build currently displays API health.
+Both endpoints should return `{"status":"ok"}`. Open [the development preview](http://127.0.0.1:5173/) and select **Evaluate routes**. With 45,000 lb and 25-mile spacing, B wins and C is excluded. Select C and inspect mile 50 to see the load rule. Enter zero cargo to make C eligible. At 10-mile spacing, additional checkpoints lack weather and no route qualifies.
+
+The local Compose stack enables `SPOTTER_PREVIEW=1` for the development-only `POST /api/v1/preview/evaluate/` endpoint. It uses a fixed clock, places and departure. Set `VITE_MAPTILER_KEY` in the root `.env` for the public basemap. Without a key or WebGL, the preview uses a labeled route diagram. The example uses illustrative geometry in southern England and the stated UTC times. The production build excludes the preview.
 
 Run `docker compose down` to stop the stack and retain the database volume. After changing dependencies, rebuild with `docker compose up -d --build --renew-anon-volumes --wait` to refresh the frontend dependency volume.
 
@@ -64,7 +66,7 @@ The backend uses Python 3.12, Django 5.2, DRF 3.16 and [uv.lock](backend/uv.lock
 
 ## Contracts and project documents
 
-The [OpenAPI 3.1 contract](contracts/openapi.yaml) defines the request and response shapes. Vite generates TypeScript declarations from it before development, type checking and building. Python tests validate the [shared JSON example](contracts/three-route.json), and React imports the same file in the development preview. The example uses illustrative geometry and UTC timestamps. Its checkpoint weather comes directly from the worked example, independent of the proposed hourly matching policy.
+The [OpenAPI 3.1 contract](contracts/openapi.yaml) defines the request and response shapes. Vite generates TypeScript declarations before development, type checking and building. Django evaluates the [synthetic inputs](contracts/three-route-input.json) and Python tests compare its results with the [expected response](contracts/three-route.json). The checkpoint weather is from the worked example. The live hourly matching policy is a separate decision.
 
 See the [implementation checklist](IMPLEMENTATION_PLAN.md) and [TomTom preflight report](TOMTOM_PREFLIGHT.md) for current status.
 
@@ -107,4 +109,4 @@ flowchart TD
 - Three routes requested; actual valid alternatives may be fewer. Never fabricate routes.
 - Route risk is based on checkpoint arrival times; the 0–48 hour slider is a separate forecast visualization.
 - PostgreSQL is a selected persistence layer, not where business rules are implemented.
-- Live journey evaluation, interactive maps, hosting and the Loom recording are future work.
+- Live journey evaluation, the forecast slider, hosting and the Loom recording are future work.

@@ -1,0 +1,269 @@
+import { useState } from "react";
+import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
+import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
+import { WarningOctagonIcon } from "@phosphor-icons/react/WarningOctagon";
+import { XIcon } from "@phosphor-icons/react/X";
+import wind from "@bybas/weather-icons/production/fill/all/wind.svg";
+import rain from "@bybas/weather-icons/production/fill/all/rain.svg";
+import snow from "@bybas/weather-icons/production/fill/all/snow.svg";
+import { Button } from "./components/ui/button";
+import {
+  duration,
+  localTime,
+  risks,
+  type Journey,
+  type Checkpoint,
+  type Route,
+} from "./types";
+
+type Select = (route: Route, point?: Checkpoint) => void;
+const categories = Object.values(risks);
+
+export function RouteList({
+  journey,
+  active,
+  select,
+}: {
+  journey: Journey;
+  active: string | undefined;
+  select: Select;
+}) {
+  const { recommendation, routes } = journey;
+  return (
+    <section className="results">
+      <h2>
+        Route options <span className="font-mono text-sm">{routes.length}</span>
+      </h2>
+      <div role="status" className="result-copy">
+        <strong>
+          {recommendation.status === "RECOMMENDED"
+            ? "Recommended under the assignment model"
+            : "No eligible route"}
+        </strong>
+        <p>{recommendation.explanation}</p>
+        {journey.warnings.map((warning) => (
+          <p key={warning}>{warning}</p>
+        ))}
+      </div>
+      {routes.map((route) => {
+        const { summary, route_id } = route;
+        const recommended =
+          recommendation.recommended_route_ids.includes(route_id);
+        const excluded = summary.eligibility_status !== "ELIGIBLE";
+        return (
+          <button
+            type="button"
+            key={route_id}
+            className="route-card"
+            aria-pressed={active === route_id}
+            onClick={() => select(route)}
+          >
+            <span className="flex items-center justify-between">
+              <strong>Route {route_id}</strong>
+              {recommended && (
+                <span className="winner">
+                  <CheckCircleIcon weight="fill" size={16} aria-hidden />
+                  Recommended
+                </span>
+              )}
+              {excluded && (
+                <span className="blocked">
+                  <WarningOctagonIcon weight="fill" size={16} aria-hidden />
+                  Excluded
+                </span>
+              )}
+            </span>
+            <span className="flex justify-between font-mono text-sm">
+              <span>{summary.total_distance_miles} mi</span>
+              <span>{duration(summary.total_duration_seconds)}</span>
+              <span>{summary.average_risk?.toFixed(2) ?? "Unknown"} / 5</span>
+            </span>
+            <span className="risk-bar" aria-hidden>
+              {categories.map(({ label, color, miles }) => (
+                <span
+                  key={label}
+                  style={{ background: color, flex: summary[miles] }}
+                />
+              ))}
+            </span>
+            <span className="route-detail">
+              Arrives{" "}
+              {localTime(summary.arrival_time, journey.destination.timezone)}
+            </span>
+            {excluded && (
+              <span className="blocked">
+                {summary.eligibility_reasons.join(" ")}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
+function PointDetails({
+  point,
+  load,
+  onClose,
+}: {
+  point: Checkpoint;
+  load: number;
+  onClose: () => void;
+}) {
+  const { risk, weather } = point;
+  const measurements = [
+    {
+      label: "Wind",
+      image: wind,
+      value: weather.wind_speed_mph,
+      unit: "mph",
+      level: risk.wind_risk,
+    },
+    {
+      label: "Rain",
+      image: rain,
+      value: weather.rain_intensity_in_hr,
+      unit: "in/hr",
+      level: risk.rain_risk,
+    },
+    {
+      label: "Snow",
+      image: snow,
+      value: weather.snow_intensity_in_hr,
+      unit: "in/hr",
+      level: risk.snow_risk,
+    },
+  ];
+  return (
+    <section className="point-details" aria-label="Checkpoint details">
+      <div className="flex justify-between items-center">
+        <h3>
+          Mile {point.distance_from_origin_miles}{" "}
+          <span>
+            {risks[risk.final_risk].label}{" "}
+            {risk.risk_score !== null && `· ${risk.risk_score}/5`}
+          </span>
+        </h3>
+        <Button
+          variant="ghost"
+          onClick={onClose}
+          className="w-11"
+          aria-label="Close checkpoint"
+        >
+          <XIcon size={18} aria-hidden />
+        </Button>
+      </div>
+      <p className="font-mono text-sm">
+        {localTime(point.eta, point.timezone)} · {load.toLocaleString("en-US")}{" "}
+        lb
+      </p>
+      <dl>
+        {measurements.map(({ label, image, value, unit, level }) => (
+          <div key={label}>
+            <dt>
+              <img src={image} alt="" width={30} height={30} />
+              {label}
+            </dt>
+            <dd>{value === null ? "Unknown" : `${value} ${unit}`}</dd>
+            <dd>{risks[level].label}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        Load-adjusted wind ·{" "}
+        <strong>{risks[risk.load_adjusted_wind_risk].label}</strong>
+      </p>
+      <p>{risk.reasons.join(" ")}</p>
+    </section>
+  );
+}
+
+export function Analysis({
+  journey,
+  route,
+  checkpoint,
+  select,
+}: {
+  journey: Journey;
+  route: Route;
+  checkpoint: Checkpoint | undefined;
+  select: Select;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <section className="analysis">
+      <Button
+        variant="ghost"
+        aria-expanded={expanded}
+        aria-controls="comparison"
+        onClick={() => setExpanded(!expanded)}
+        className="comparison-toggle"
+      >
+        Compare routes{" "}
+        <CaretDownIcon
+          size={18}
+          aria-hidden
+          className={expanded ? "rotate-180" : ""}
+        />
+      </Button>
+      <div id="comparison" hidden={!expanded} className="overflow-x-auto">
+        <table>
+          <caption>Distance by risk level in miles</caption>
+          <thead>
+            <tr>
+              <th>Route</th>
+              {categories.map(({ label }) => (
+                <th key={label}>{label}</th>
+              ))}
+              <th>Average</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            {journey.routes.map(({ route_id, summary }) => (
+              <tr key={route_id}>
+                <th scope="row">{route_id}</th>
+                {categories.map(({ miles }) => (
+                  <td key={miles}>{summary[miles]}</td>
+                ))}
+                <td>{summary.average_risk?.toFixed(2) ?? "Unknown"}</td>
+                <td>{duration(summary.total_duration_seconds)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="timeline">
+        <h3>Route {route.route_id} checkpoints</h3>
+        <ol>
+          {route.checkpoints.map((point) => (
+            <li key={point.id}>
+              <button
+                type="button"
+                onClick={() => select(route, point)}
+                aria-pressed={checkpoint?.id === point.id}
+              >
+                <span>
+                  <i
+                    style={{ background: risks[point.risk.final_risk].color }}
+                  />
+                  {point.distance_from_origin_miles} mi
+                </span>
+                <small>{localTime(point.eta, point.timezone)}</small>
+                {risks[point.risk.final_risk].label}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {checkpoint && (
+        <PointDetails
+          point={checkpoint}
+          load={journey.load_weight_lbs}
+          onClose={() => select(route)}
+        />
+      )}
+    </section>
+  );
+}

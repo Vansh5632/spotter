@@ -3,8 +3,9 @@ info:
   title: Spotter journey API
   version: 1.0.0
   description: >
-    Phase 1 implements health. The journey, search and heatmap operations describe
-    the planned interface. The shared example is synthetic and available in development only.
+    Health is available locally. The journey, search and heatmap operations describe
+    the planned interface. The development preview posts JourneyRequest to
+    /api/v1/preview/evaluate/ and returns JourneyResponse without persistence.
 servers:
   - url: /api/v1
 paths:
