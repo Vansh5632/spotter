@@ -1,13 +1,16 @@
 """Cache only complete, normalized weather samples for their exact positions and ETAs."""
 
 import hashlib
+import json
 import logging
 from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import datetime, timedelta
+from typing import Any
 
 from django.utils import timezone
 
+import heatmap
 import open_meteo
 from evaluation import Weather
 from journeys.models import WeatherSample
@@ -16,6 +19,28 @@ from routing import Checkpoint
 
 logger = logging.getLogger(__name__)
 TTL = timedelta(minutes=15)
+
+
+def cached_frames(grid: dict[str, Any], reference: datetime) -> dict[str, Any]:
+    """Share complete forecasts for identical grids and UTC reference hours."""
+    material = f"open-meteo:heatmap:v1:best_match:mph-in/hr:UTC:{reference}:{json.dumps(grid, sort_keys=True)}"
+    key = hashlib.sha256(material.encode()).hexdigest()
+    cached = WeatherSample.objects.filter(key=key, expires_at__gt=timezone.now()).first()
+    if cached is not None:
+        logger.info("corridor_cache hit=true")
+        return dict(cached.data)
+    result = heatmap.frames(grid, reference)
+    complete = all(
+        value is not None
+        for frame in result["frames"]
+        for variable in result["units"]
+        for included, value in zip(grid["corridor_mask"], frame[variable], strict=True)
+        if included
+    )
+    logger.info("corridor_cache hit=false complete=%s", complete)
+    if complete:
+        WeatherSample.objects.update_or_create(key=key, defaults={"data": result, "expires_at": timezone.now() + TTL})
+    return result
 
 
 def _key(point: Checkpoint) -> str:

@@ -13,6 +13,7 @@ import {
 import { LiveMap } from "./LiveMap";
 
 export type MapProps = {
+  journeyId?: string;
   trip?: Pick<Journey, "origin" | "destination">;
   routes?: Route[];
   active?: string;
@@ -204,6 +205,7 @@ function Diagram(props: MapProps) {
       </div>
       <p className="map-status" role="status">
         Basemap unavailable · Route diagram
+        {props.journeyId && " · Forecast unavailable"}
       </p>
     </>
   );

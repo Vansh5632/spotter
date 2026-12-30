@@ -11,6 +11,7 @@ class Journey(models.Model):
     created_at = models.DateTimeField()
     expires_at = models.DateTimeField(db_index=True)
     metadata = models.JSONField()
+    corridor = models.JSONField(null=True)
     recommendation = models.JSONField()
 
 

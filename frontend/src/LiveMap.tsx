@@ -4,6 +4,7 @@ import type { Map as SDKMap, GeoJSONSource } from "@maptiler/sdk";
 import { Button } from "./components/ui/button";
 import { bounds, type MapProps } from "./JourneyMap";
 import { risks } from "./types";
+import { Forecast } from "./Forecast";
 
 const fit = (map: SDKMap, props: Pick<MapProps, "trip" | "routes">) => {
   if (!props.trip) return;
@@ -29,7 +30,11 @@ export function LiveMap(
   props: MapProps & { apiKey: string; onFailure: () => void },
 ) {
   const container = useRef<HTMLDivElement>(null);
-  const [map, setMap] = useState<SDKMap>();
+  const [instance, setInstance] = useState<{
+    map: SDKMap;
+    sdk: typeof import("@maptiler/sdk");
+  }>();
+  const map = instance?.map;
   const { routes, active, checkpoint, select, trip, apiKey } = props;
   const fail = useEffectEvent(() => props.onFailure());
   const pick = useEffectEvent((routeId: string, pointId?: string) => {
@@ -55,8 +60,8 @@ export function LiveMap(
         container: container.current,
         apiKey,
         style: sdk.MapStyle.BRIGHT.PASTEL,
-        center: trip ? [trip.origin.longitude, trip.origin.latitude] : [0, 0],
-        zoom: trip ? 7 : 2,
+        center: [0, 0],
+        zoom: 2,
         geolocateControl: false,
         terrainControl: false,
         fullscreenControl: false,
@@ -140,20 +145,7 @@ export function LiveMap(
           const feature = event.features?.[0]?.properties;
           if (feature) pick(feature.routeId, feature.pointId);
         });
-        for (const [index, place] of (trip
-          ? [trip.origin, trip.destination]
-          : []
-        ).entries()) {
-          const element = document.createElement("div");
-          element.className = index ? "pin end" : "pin";
-          const label = document.createElement("span");
-          label.textContent = place.name;
-          element.append(label);
-          new sdk.MarkerMLGL({ element })
-            .setLngLat([place.longitude, place.latitude])
-            .addTo(map);
-        }
-        setMap(map);
+        setInstance({ map, sdk });
       });
     }
     void start().catch(() => {
@@ -164,7 +156,23 @@ export function LiveMap(
       clearTimeout(timeout);
       instance?.remove();
     };
-  }, [trip, apiKey]);
+  }, [apiKey]);
+
+  useEffect(() => {
+    if (!instance || !trip) return;
+    const { map, sdk } = instance;
+    const markers = [trip.origin, trip.destination].map((place, index) => {
+      const element = document.createElement("div");
+      element.className = index ? "pin end" : "pin";
+      const label = document.createElement("span");
+      label.textContent = place.name;
+      element.append(label);
+      return new sdk.MarkerMLGL({ element })
+        .setLngLat([place.longitude, place.latitude])
+        .addTo(map);
+    });
+    return () => markers.forEach((marker) => marker.remove());
+  }, [instance, trip]);
 
   useEffect(() => {
     if (!map) return;
@@ -217,6 +225,9 @@ export function LiveMap(
   return (
     <>
       <div className="map-canvas" ref={container} />
+      {map && props.journeyId && props.routes?.length ? (
+        <Forecast key={props.journeyId} map={map} journeyId={props.journeyId} />
+      ) : null}
       {map ? (
         <Button
           variant="outline"

@@ -32,7 +32,7 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
-    "DEFAULT_THROTTLE_RATES": {"search": "60/min", "journey": "10/min"},
+    "DEFAULT_THROTTLE_RATES": {"search": "60/min", "journey": "10/min", "heatmap": "4/min"},
 }
 LOGGING = {
     "version": 1,

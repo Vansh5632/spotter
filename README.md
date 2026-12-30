@@ -41,6 +41,8 @@ curl -fsS http://127.0.0.1:5173/api/v1/health/
 
 Both endpoints should return `{"status":"ok"}`. Open [the planner](http://127.0.0.1:5173/), select Chicago and Detroit from the suggestions, choose a future departure in Chicago time, enter cargo weight and select **Evaluate routes**. The weather service uses Open-Meteo's free noncommercial API. Forecasts are estimates. Truck restrictions depend on provider coverage and the vehicle information available.
 
+Select **Forecast** on the live map to load wind, rain and snow for the entire corridor. Hour zero is the UTC hour of evaluation. The slider uses the downloaded frames through +48 h. It leaves checkpoint ETAs and recommendations intact.
+
 Open [the development preview](http://127.0.0.1:5173/?preview) to test without routing or forecast calls. With 45,000 lb and 25-mile spacing, B wins and C is excluded. Select C and inspect mile 50 to see the load rule. Enter zero cargo to make C eligible. At 10-mile spacing, additional checkpoints lack weather and no route qualifies.
 
 Full snapshots require verified permission to retain geocoding and route geometry. The default stores derived summaries only and the complete journey is available on the current page. Set `RETAIN_ROUTE_GEOMETRY=1` only if the terms permit this use and the 15-minute retention period. Retrieval uses the originating session. A snapshot is historical. Forecast samples expire 15 minutes after retrieval and expired rows are removed on the next evaluation.
@@ -113,4 +115,4 @@ flowchart TD
 - Three routes requested; actual valid alternatives may be fewer. Never fabricate routes.
 - Route risk is based on checkpoint arrival times; the 0–48 hour slider is a separate forecast visualization.
 - PostgreSQL is a selected persistence layer, not where business rules are implemented.
-- The forecast slider, hosting and the Loom recording are future work.
+- Hosting and the Loom recording require a deployment target.

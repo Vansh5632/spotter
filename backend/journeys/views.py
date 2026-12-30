@@ -1,5 +1,6 @@
 """HTTP boundaries for place resolution and anonymous journey evaluation."""
 
+import logging
 from dataclasses import asdict
 from uuid import UUID, uuid4
 
@@ -14,14 +15,18 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+import heatmap
 import open_meteo
 import tomtom
 from evaluation import evaluate
 from journey_inputs import parse_journey, timezone_for
 from journeys import storage
-from journeys.weather_cache import cached_forecast
+from journeys.models import Journey
+from journeys.weather_cache import cached_forecast, cached_frames
 from provider_http import ProviderError
 from routing import MM_PER_MILE
+
+logger = logging.getLogger(__name__)
 
 
 class ProviderView(APIView):
@@ -90,8 +95,31 @@ class JourneyView(ProviderView):
         owner = request.session.setdefault("journey_owner", str(uuid4()))
         retain = settings.RETAIN_ROUTE_GEOMETRY
         result["snapshot_available"] = retain
-        storage.save(result, UUID(owner), retain_geometry=retain)
+        grid = None
+        if routes:
+            try:
+                grid = heatmap.corridor([route.path.geometry for route in routes])
+            except ValueError:
+                logger.warning("corridor unavailable for this route geometry")
+        storage.save(result, UUID(owner), retain_geometry=retain, grid=grid)
         return Response(result, status=201)
+
+
+class HeatmapView(ProviderView):
+    """Fetch an independent forecast only for the originating browser."""
+
+    throttle_scope = "heatmap"
+
+    def get(self, request: Request, id: UUID) -> Response:
+        """Anchor hour zero to the UTC hour of the original evaluation."""
+        owner = request.session.get("journey_owner")
+        journey = (
+            Journey.objects.filter(id=id, owner=UUID(owner), expires_at__gt=timezone.now()).first() if owner else None
+        )
+        if journey is None or journey.corridor is None:
+            return Response({"code": "NOT_FOUND", "message": "This corridor forecast is unavailable."}, status=404)
+        reference = journey.created_at.replace(minute=0, second=0, microsecond=0)
+        return Response(cached_frames(journey.corridor, reference))
 
 
 class SnapshotView(APIView):

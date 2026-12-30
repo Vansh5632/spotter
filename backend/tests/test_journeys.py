@@ -73,6 +73,43 @@ def test_csrf() -> None:
     assert "csrftoken" in client.get("/api/v1/health/").cookies
 
 
+@override_settings(RETAIN_ROUTE_GEOMETRY=False, TOMTOM_API_KEY="test")
+def test_forecast_is_session_scoped_and_independent(client: Client) -> None:
+    """Only the original browser can load the grid, even without a retained route."""
+    with (
+        patch("django.utils.timezone.now", return_value=NOW + timedelta(minutes=23)) as clock,
+        patch(
+            "rest_framework.throttling.ScopedRateThrottle.timer",
+            new=staticmethod(lambda: clock.return_value.timestamp()),
+        ),
+        patch("tomtom.truck_routes", return_value=[Candidate("A", PATH)]),
+        patch("open_meteo.forecast", return_value={}),
+        patch("open_meteo.hourly_series") as series,
+    ):
+        result = client.post(URL, REQUEST, content_type="application/json").json()
+        path = URL + result["journey_id"] + "/heatmap/"
+        series.assert_not_called()
+        assert Client().get(path, REMOTE_ADDR="192.0.2.1").status_code == 404
+        series.assert_not_called()
+        series.side_effect = ProviderError(503, "UNAVAILABLE", "Forecast unavailable.")
+        assert client.get(path).status_code == 503
+        series.side_effect = None
+        series.return_value = {}
+        partial = client.get(path).json()
+        assert all(value is None for value in partial["frames"][0]["wind"])
+        series.side_effect = lambda points, start, end: dict.fromkeys(
+            points, {start + timedelta(hours=i): SAMPLE for i in range(49)}
+        )
+        full = client.get(path).json()
+        assert full["reference_time"] == "2027-01-01T12:00:00Z"
+        assert len(full["frames"]) == 49
+        assert client.get(path).json() == full
+        assert series.call_count == 3
+        assert Journey.objects.get().recommendation == result["recommendation"]
+        clock.return_value += timedelta(minutes=15)
+        assert client.get(path).status_code == 404
+
+
 @override_settings(TOMTOM_API_KEY="test")
 def test_provider_failure_and_rollback(client: Client) -> None:
     """Provider errors and partial writes must not leave a completed journey."""

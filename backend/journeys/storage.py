@@ -20,7 +20,7 @@ def purge_expired() -> None:
 
 
 @transaction.atomic
-def save(result: dict[str, object], owner: UUID, *, retain_geometry: bool) -> None:
+def save(result: dict[str, object], owner: UUID, *, retain_geometry: bool, grid: dict[str, Any] | None) -> None:
     """Write each evaluation once, after all external calls have finished."""
     payload = json.loads(JSONRenderer().render(result))
     metadata = {
@@ -35,6 +35,7 @@ def save(result: dict[str, object], owner: UUID, *, retain_geometry: bool) -> No
         created_at=payload["created_at"],
         expires_at=timezone.now() + timedelta(minutes=15),
         metadata=metadata,
+        corridor=grid,
         recommendation=payload["recommendation"],
     )
     routes = Route.objects.bulk_create(

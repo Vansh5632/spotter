@@ -322,9 +322,17 @@ components:
         explanation: { type: string }
     Heatmap:
       type: object
-      required: [reference_time, corridor_mask, grid_points, frames, units]
+      required: [reference_time, bounds, width, height, corridor_mask, grid_points, frames, units]
       properties:
         reference_time: { type: string, format: date-time }
+        bounds:
+          description: West, south, east and north edges in degrees. Cells are ordered from the northwest, row by row.
+          type: array
+          minItems: 4
+          maxItems: 4
+          items: { type: number }
+        width: { type: integer, minimum: 1 }
+        height: { type: integer, minimum: 1 }
         corridor_mask: { type: array, items: { type: boolean } }
         grid_points: { type: array, items: { $ref: "#/components/schemas/Position" } }
         units:

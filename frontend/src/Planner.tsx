@@ -173,6 +173,7 @@ function Workspace({
       </aside>
       <div className="workspace">
         <JourneyMap
+          journeyId={preview ? undefined : journey?.journey_id}
           trip={journey ?? preview}
           routes={journey?.routes}
           active={selectedId}

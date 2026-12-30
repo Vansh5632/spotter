@@ -41,9 +41,15 @@ The master prompt's Phase 1 covers the repository and contract work in P0. The o
 
 ## Phase 4 — Corridor forecast
 
-- [ ] Generate a bounded grid from all route paths and fetch 49 UTC frames independently.
-- [ ] Render the three measurement layers with a local slider and consistent legends.
-- [ ] Verify missing data, geographic alignment, browser responsiveness and uninterrupted recommendations.
+- [x] Generate a bounded grid from all route paths and fetch 49 UTC frames independently.
+- [x] Render the three measurement layers with a local slider and consistent legends.
+- [x] Verify missing data, geographic alignment, browser responsiveness and uninterrupted recommendations.
+
+**Implementation** — `backend/heatmap.py` buffers the projected route union in Web Mercator. The radius is the larger of 10 km at the center latitude and 1/32 of the longest projected extent. Sampling starts at 4 km or coarser, targets about 300 active cells and caps the grid at 400 active and 4,096 total cells. A single raster excludes antimeridian crossings and latitudes beyond ±85.0511°. The journey migration stores only the derived grid for this feature. The session-scoped API caches complete forecasts for 15 minutes. Hour zero is the UTC hour containing evaluation. `Forecast.tsx` reuses one image source under the route lines.
+
+**Verification** — Compose Pytest (219), Vitest (11), Django checks, migration check, Ruff, mypy, ESLint, Prettier, TypeScript and Vite build passed. Live Chicago–Detroit returned 49 frames for 306 cells in a 42 × 18 grid. The first completed download took 9.56 s with one upstream retry. Cache hits took 77 and 108 ms. Chromium at 1440 × 900 and 390 × 844 showed the overlay and route results. All 49 offsets and three layers produced zero additional API calls and unchanged route comparisons. Two animation frame intervals per slider update gave 55.6/89.8 ms and 48.1/136.7 ms p50/p95 on software rendering. The second p95 exceeded the 100 ms target.
+
+**Skills** — Python resilience and testing patterns for provider failures and cache expiry, React best practices for local slider state and the web design guidelines for keyboard controls and responsive layout. Impeccable was unavailable. Next phase covers production review and performance.
 
 ## Original starting point
 
