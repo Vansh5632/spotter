@@ -45,3 +45,17 @@ The Vite build produced 144.15 kB gzip for the entry script and 436.46 kB for th
 On 30 December 2026, [the EC2 release](https://github.com/Vansh5632/spotter/actions/runs/52802348071) passed 240 backend tests, 12 frontend tests and both browser workflows. The live Chicago–Detroit journey used 45,000 lb, 25-mile spacing and a departure of 31 December at 08:00 Chicago time. The three eligible routes had 13, 14 and 15 checkpoints. Segment distances and risk miles reconciled with each route total. All three scored Low, and Route A won by 22 minutes 36 seconds over Route B.
 
 On the live MapTiler basemap, one forecast request loaded all 49 positions. Moving to +48 hours and switching layers preserved the recommendation. A second browser session received HTTP 404 for the first session’s overlay. The mobile viewport measured 390 CSS pixels without horizontal page overflow.
+
+The [upgrade](https://github.com/Vansh5632/spotter/actions/runs/52804344481) validated a PostgreSQL backup before switching images. The repeated trip reused the route, all 39 distinct weather samples and the corridor forecast. The raster changed at +48 hours. Nginx, Django and PostgreSQL reported healthy after the upgrade. The TLS renewal simulation passed and the Nginx reload hook ran.
+
+### Production forecast cache
+
+On 30 December 2026, the deployed Django service used a fixed Chicago checkpoint and ETA of 19:34:44 UTC. The five-minute read reused the original retrieval time. The upgrade restarted Django between the second and third reads. The same PostgreSQL cache entry retained its original expiry.
+
+| UTC check | Cache | Open-Meteo calls | Retrieved UTC | Expires UTC |
+|---|---|---:|---|---|
+| 17:34:44 | Miss | 1 | 17:34:44 | 17:49:44 |
+| 17:39:44 | Hit | 0 | 17:34:44 | 17:49:44 |
+| 17:49:47 | Miss | 1 | 17:49:47 | 18:04:47 |
+
+Both provider calls returned HTTP 200. The issuance field was null, so the model run age remains unknown.

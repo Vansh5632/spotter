@@ -130,6 +130,8 @@ Backups can contain session data, location data, unexpired snapshots and unexpir
 
 ### Production forecast cache verification
 
+The [production test results](performance-results.md#production-forecast-cache) show a cache hit after five minutes and a fresh provider call after the 15-minute expiry.
+
 Run this check on the deployed Django service with its PostgreSQL cache. Use a public test location and a fixed UTC forecast window. Keep the coordinates, variables, units and model selection identical. Start with an uncached request and use the configured 15-minute expiry.
 
 | Check | Expected evidence |
