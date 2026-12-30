@@ -210,6 +210,16 @@ def test_incomplete_batch_cannot_shift_coordinates(upstream: Mock) -> None:
     assert exc.value.status == 502
 
 
+def test_later_batch_outage_keeps_valid_samples(upstream: Mock) -> None:
+    """Do not discard valid forecasts or fabricate missing readings."""
+    points = [Checkpoint((i / 100, 40), i, 0, HOUR) for i in range(51)]
+    upstream.side_effect = [[_payload()] * 50, ProviderError(503, "UNAVAILABLE", "Unavailable")]
+    samples = forecast(points)
+    assert len(samples) == 50
+    assert samples[points[0]].wind_speed_mph == 20
+    assert points[-1] not in samples
+
+
 def test_provider_error_propagates_without_retry(upstream: Mock) -> None:
     """The shared HTTP client owns retry limits and rate-limit handling."""
     upstream.side_effect = ProviderError(429, "RATE_LIMIT", "Forecast limit reached.")

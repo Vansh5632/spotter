@@ -70,7 +70,8 @@ def _geometry(route: dict[str, object]) -> tuple[Position, ...]:
     geometry = tuple(
         (_coordinate(point.get("longitude"), 180), _coordinate(point.get("latitude"), 90)) for point in points
     )
-    if len(set(geometry)) < 2:
+    # Both sides of the antimeridian and all longitudes at a pole represent the same point.
+    if len({(0 if abs(lat) == 90 else lon % 360, lat) for lon, lat in geometry}) < 2:
         raise _malformed()
     return geometry
 

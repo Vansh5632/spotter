@@ -94,7 +94,8 @@ def checkpoints(path: RoutePath, departure: datetime, interval_miles: int) -> tu
         raise ValueError("Provide a positive distance, supported interval and timezone-aware departure.")
     departure = departure.astimezone(UTC)
     lengths = _lengths(path.geometry)
-    timed = _valid_timing(path, lengths)
+    max_seconds = (datetime.max.replace(tzinfo=UTC) - departure).total_seconds()
+    timed = _valid_timing(path, lengths) and (path.duration_seconds or 0) < max_seconds
     # Preserve the shape when timing is unavailable. Only the origin has a known ETA.
     anchors = path.progress if timed else (Progress(0, 0, 0), Progress(len(lengths) - 1, path.length_mm, 0))
     distances = [p.distance_mm for p in anchors]

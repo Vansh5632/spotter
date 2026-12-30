@@ -68,7 +68,9 @@ docker compose exec -T frontend npm test
 docker compose exec -T frontend npm run build
 ```
 
-The backend uses Python 3.12, Django 5.2, DRF 3.16 and [uv.lock](backend/uv.lock). The frontend uses Node 22, React 19, TypeScript and Vite with [package-lock.json](frontend/package-lock.json). For host development, run `uv sync --locked` in `backend/` and `npm ci` in `frontend/`. Use Compose for database tests. A fresh host checkout needs `npm run generate:types` before editor type checking.
+The backend uses Python 3.12, Django 5.2, DRF 3.18 and [uv.lock](backend/uv.lock). The frontend uses Node 22, React 19, TypeScript and Vite with [package-lock.json](frontend/package-lock.json). For host development, run `uv sync --locked` in `backend/` and `npm ci` in `frontend/`. Use Compose for database tests. A fresh host checkout needs `npm run generate:types` before editor type checking.
+
+Run `npm ci`, `npx playwright install chromium` and `npm run test:e2e` from `frontend/` with the development stack running. The browser test intercepts provider traffic. With a configured public map key it uses the SDK with a local style. Without a key it exercises the diagram. See the [performance report](docs/performance-results.md) for benchmark instructions and limitations.
 
 ## Contracts and project documents
 

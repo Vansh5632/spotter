@@ -26,6 +26,18 @@ def test_timeout_recovery() -> None:
         assert get.call_count == 2
 
 
+@pytest.mark.parametrize(
+    ("failure", "status", "calls"), [(httpx.RemoteProtocolError, 503, 2), (httpx.DecodingError, 502, 1)]
+)
+def test_transport_errors(failure: type[httpx.HTTPError], status: int, calls: int) -> None:
+    """A broken response never leaks its upstream error text."""
+    with patch("httpx.Client.get", side_effect=failure("secret")) as get, pytest.raises(ProviderError) as error:
+        get_json("https://example.test", [], provider="TomTom")
+    assert get.call_count == calls
+    assert error.value.status == status
+    assert "secret" not in str(error.value)
+
+
 def test_invalid_json() -> None:
     """An upstream HTML error page cannot masquerade as a forecast."""
     with (

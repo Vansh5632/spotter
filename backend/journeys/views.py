@@ -5,6 +5,7 @@ from dataclasses import asdict
 from uuid import UUID, uuid4
 
 from django.conf import settings
+from django.core.exceptions import RequestDataTooBig
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
@@ -38,6 +39,8 @@ class ProviderView(APIView):
         """Translate known exceptions into the public error contract."""
         if isinstance(exc, ProviderError):
             return Response({"code": exc.code, "message": exc.message}, status=exc.status)
+        if isinstance(exc, RequestDataTooBig):
+            return Response({"code": "TOO_LARGE", "message": "Journey input exceeds 64 KiB."}, status=413)
         if isinstance(exc, APIException):
             response = super().handle_exception(exc)
             response.data = {"code": exc.default_code.upper(), "message": str(exc.detail)}

@@ -66,11 +66,38 @@ def test_session_snapshot(client: Client, retain: bool) -> None:
             assert client.get(path).status_code == 404
 
 
+@override_settings(TOMTOM_API_KEY="test")
+def test_partial_no_travel_weather(client: Client) -> None:
+    """A known travel ban still applies when another measurement is missing."""
+    partial = Weather(55, None, 0, NOW, NOW, "synthetic")
+    with (
+        patch("django.utils.timezone.now", return_value=NOW),
+        patch("tomtom.truck_routes", return_value=[Candidate("A", PATH)]),
+        patch("open_meteo.forecast", side_effect=lambda points: {**dict.fromkeys(points, SAMPLE), points[0]: partial}),
+    ):
+        data = client.post(URL, REQUEST, content_type="application/json").json()
+    summary = data["routes"][0]["summary"]
+    assert summary["eligibility_status"] == "NO_TRAVEL"
+    assert summary["no_travel_miles"] == 25
+    assert not summary["weather_complete"]
+    assert summary["average_risk"] is None
+    assert len(summary["eligibility_reasons"]) == 2
+    assert "Some checkpoints have unavailable weather." in data["warnings"]
+
+
 def test_csrf() -> None:
     """An anonymous browser must still submit a valid CSRF token."""
     client = Client(enforce_csrf_checks=True)
     assert client.post(URL, REQUEST, content_type="application/json").status_code == 403
     assert "csrftoken" in client.get("/api/v1/health/").cookies
+
+
+def test_oversized_body_rejected_before_routing(client: Client) -> None:
+    """A streaming parser must respect the same limit as Django's body reader."""
+    with patch("tomtom.truck_routes") as routes:
+        response = client.post(URL, {**REQUEST, "origin": {"name": "X" * 70_000}}, content_type="application/json")
+    assert response.status_code == 413
+    routes.assert_not_called()
 
 
 @override_settings(RETAIN_ROUTE_GEOMETRY=False, TOMTOM_API_KEY="test")

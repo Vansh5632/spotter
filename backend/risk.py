@@ -120,6 +120,8 @@ def summarize(
     lengths_mm: Sequence[int],
     duration_seconds: int | None,
     restrictions: Sequence[str] = (),
+    *,
+    weather_complete: bool = True,
 ) -> RouteSummary:
     """Aggregate one positive segment length per pair of checkpoint ratings."""
     if not lengths_mm or len(risks) != len(lengths_mm) + 1 or any(length <= 0 for length in lengths_mm):
@@ -130,7 +132,7 @@ def summarize(
         lengths[segment_risk(start, end)] += length
     miles = {risk: Fraction(length, MM_PER_MILE) for risk, length in lengths.items()}
     # A No Travel segment can conceal an Unknown endpoint in the mileage totals.
-    complete = Risk.UNKNOWN not in risks
+    complete = weather_complete and Risk.UNKNOWN not in risks
     average = None
     if complete:
         weighted = sum(lengths[risk] * score for risk, score in _SCORES.items())
@@ -146,7 +148,11 @@ def summarize(
         reasons.append("Route timing is unavailable or invalid.")
     if not complete:
         status = "INCOMPLETE"
-        reasons.append("At least one checkpoint has unknown weather risk.")
+        reasons.append(
+            "At least one checkpoint has unknown weather risk."
+            if Risk.UNKNOWN in risks
+            else "Some weather readings are missing."
+        )
     if lengths[Risk.NO_TRAVEL]:
         status = "NO_TRAVEL"
         reasons.append(f"{float(miles[Risk.NO_TRAVEL])} miles are classified No Travel.")
@@ -197,9 +203,14 @@ def recommend(summaries: Sequence[RouteSummary]) -> Recommendation:
                 "RECOMMENDED",
                 f"Route {winners[0]} wins on duration. It is {minutes} min {seconds} sec faster than Route {ordered[1]}.",
             )
-        explanation = f"Route {winners[0]} wins on {labels[index]} ({first:g} vs {second:g} for Route {ordered[1]})."
-        if index in (0, 1):
+        if f"{first:g}" == f"{second:g}":
+            explanation = f"Route {winners[0]} has a lower unrounded {labels[index]} than Route {ordered[1]}."
+        elif index in (0, 1):
             explanation = (
                 f"Route {winners[0]} has {first:g} {labels[index]} compared with {second:g} for Route {ordered[1]}."
+            )
+        else:
+            explanation = (
+                f"Route {winners[0]} wins on {labels[index]} ({first:g} vs {second:g} for Route {ordered[1]})."
             )
     return Recommendation(winners, ordered, "RECOMMENDED", explanation)

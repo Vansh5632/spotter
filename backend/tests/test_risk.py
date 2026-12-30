@@ -157,6 +157,7 @@ def test_exact_ties_and_small_real_differences() -> None:
     assert result.recommended_route_ids == ["A", "B"]
     assert result.ranked_route_ids == ["A", "B", "C"]
     assert "tie" in result.explanation.lower()
+    assert "unrounded" in recommend([a, c]).explanation
 
 
 def test_assignment_routes_are_calculated_from_weather() -> None:

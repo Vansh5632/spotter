@@ -82,6 +82,11 @@ paths:
                   externalValue: ./three-route.json
         "400": { $ref: "#/components/responses/Invalid" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "413":
+          description: The journey body exceeds 64 KiB.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/Limited" }
         "500": { $ref: "#/components/responses/Failure" }
         "502": { $ref: "#/components/responses/BadProvider" }

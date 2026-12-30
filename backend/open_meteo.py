@@ -1,5 +1,6 @@
 """Open-Meteo forecast retrieval and UTC matching in assessment units."""
 
+import logging
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -12,6 +13,7 @@ from routing import Checkpoint, Position
 
 _URL = "https://api.open-meteo.com/v1/forecast"
 _PROVIDER = "Open-Meteo"
+logger = logging.getLogger(__name__)
 _HOUR = timedelta(hours=1)
 _DAYS = 16
 _BATCH_SIZE = 50
@@ -189,7 +191,13 @@ def forecast(points: Sequence[Checkpoint]) -> dict[Checkpoint, Weather]:
     for offset in range(0, len(positions), _BATCH_SIZE):
         batch = positions[offset : offset + _BATCH_SIZE]
         times = [eta for position in batch for _, eta in by_position[position]]
-        series = hourly_series(batch, _hour_start(min(times)), _hour_end(max(times)))
+        try:
+            series = hourly_series(batch, _hour_start(min(times)), _hour_end(max(times)))
+        except ProviderError as exc:
+            if not offset or exc.status != 503:
+                raise
+            logger.warning("forecast partial=true status=503 completed_batches=%d", offset // _BATCH_SIZE)
+            break
         for position in batch:
             for point, eta in by_position[position]:
                 result[point] = _match(series[position], eta)

@@ -1,4 +1,4 @@
-name: Phase 1 checks
+name: Spotter checks
 on:
   push:
   pull_request:
@@ -11,15 +11,21 @@ jobs:
       COMPOSE_FILE: docker-compose.dev.yml
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
       - name: Create ephemeral local credentials
         run: |
           umask 077
           python3 -c 'import secrets; print("DJANGO_SECRET_KEY=" + secrets.token_urlsafe(48)); print("POSTGRES_PASSWORD=" + secrets.token_urlsafe(48))' > .env
       - name: Build and start the stack
+        env:
+          VITE_MAPTILER_KEY: fixture
         run: docker compose up -d --build --wait --wait-timeout 120
       - name: Backend checks
         run: |
           docker compose exec -T backend python manage.py check
+          docker compose exec -T backend python manage.py makemigrations --check --dry-run
           docker compose exec -T backend ruff check .
           docker compose exec -T backend ruff format --check .
           docker compose exec -T backend mypy .
@@ -33,3 +39,9 @@ jobs:
           docker compose exec -T frontend npm run build
       - name: Verify the API through Vite
         run: curl -fsS http://127.0.0.1:5173/api/v1/health/ | jq -e '.status == "ok"'
+      - name: Test desktop and mobile journeys with intercepted providers
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:e2e

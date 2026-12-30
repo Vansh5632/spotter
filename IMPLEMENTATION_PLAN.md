@@ -51,6 +51,18 @@ The master prompt's Phase 1 covers the repository and contract work in P0. The o
 
 **Skills** — Python resilience and testing patterns for provider failures and cache expiry, React best practices for local slider state and the web design guidelines for keyboard controls and responsive layout. Impeccable was unavailable. Next phase covers production review and performance.
 
+## Phase 5 — Production quality review
+
+- [x] Review risk, provider errors, input limits, session isolation and query patterns. Exercise the regressions before and after corrections.
+- [x] Verify desktop and mobile journeys, keyboard operation, independent forecast rendering and error recovery.
+- [x] Run the local quality checks, dependency audits and [performance measurements](docs/performance-results.md).
+
+**Changes** — `backend/risk.py` and `evaluation.py` preserve missing data alongside a known No Travel condition and explain differences hidden by rounding. The provider adapters retain earlier successful batches during an outage and handle malformed geometry, invalid timing and broken responses. The journey API rejects oversized bodies. DRF 3.18.3 resolves the five reported advisories. Added the benchmark, Playwright tests and CI steps.
+
+**Verification** — 226 Pytest cases, 11 Vitest cases, both Playwright viewports, Django checks, migration consistency, Ruff, mypy, ESLint, Prettier, TypeScript and Vite passed locally. Python runtime and npm audits reported zero known vulnerabilities. The live slider's slower run exceeded the p95 target. Production measurements remain pending.
+
+**Skills** — Code Review Excellence guided the review. Systematic Debugging and Verification Before Completion guided regression reproduction and reruns. Django Security guided request and session checks. Web Design Guidelines guided keyboard and responsive review. Playwright, Lighthouse and dependency audits covered the unavailable `webapp-testing`, `impeccable` and `insecure-defaults` skills. Next phase prepares the single-host release.
+
 ## Original starting point
 
 The working folder contains the original assessment, project instructions, README, eight planning documents and [TomTom feasibility checks](TOMTOM_PREFLIGHT.md). There is no Git history, application code, dependency lockfile, database schema, application test suite, deployment configuration or CI workflow. P0 has started with provider checks. Owners are roles for assignment, and one developer can cover multiple roles.

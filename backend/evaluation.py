@@ -72,7 +72,11 @@ def _route_data(
     ratings = [classify(w.wind_speed_mph, w.rain_intensity_in_hr, w.snow_intensity_in_hr, load) for w in weather]
     risks = [r.final_risk for r in ratings]
     duration = candidate.path.duration_seconds if points[-1].eta is not None else None
-    summary = summarize(identifier, risks, [s.length_mm for s in segments], duration, candidate.restrictions)
+    # A known No Travel measurement takes precedence over missing readings.
+    complete = all(Risk.UNKNOWN not in (r.wind_risk, r.rain_risk, r.snow_risk) for r in ratings)
+    summary = summarize(
+        identifier, risks, [s.length_mm for s in segments], duration, candidate.restrictions, weather_complete=complete
+    )
     return {
         "route_id": identifier,
         "geometry": {"type": "LineString", "coordinates": candidate.path.geometry},

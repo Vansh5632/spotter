@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format:check": "prettier --check .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "node tests/journey.e2e.mjs"
   },
   "dependencies": {
     "@bybas/weather-icons": "2.0.0",
@@ -48,6 +49,7 @@
     "eslint": "10.17.0",
     "jsdom": "27.4.0",
     "openapi-typescript": "7.13.0",
+    "playwright": "1.61.1",
     "prettier": "3.10.3",
     "typescript": "5.9.3",
     "typescript-eslint": "8.79.0",

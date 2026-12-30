@@ -176,6 +176,13 @@ def test_decimal_straight_line_and_duplicate_keep_distinct_alternatives() -> Non
         },
         {"summary": {"lengthInMeters": 320_000}},
         {"summary": {"lengthInMeters": 320_000, "travelTimeInSeconds": False}},
+        {
+            "summary": {"lengthInMeters": 320_000, "travelTimeInSeconds": 10**20},
+            "progress": [
+                {"pointIndex": 0, "distanceInMeters": 0, "travelTimeInSeconds": 0},
+                {"pointIndex": 2, "distanceInMeters": 320_000, "travelTimeInSeconds": 10**20},
+            ],
+        },
     ],
 )
 def test_missing_or_bad_timing_cannot_be_recommended(overrides: dict[str, object]) -> None:
@@ -208,6 +215,7 @@ def test_missing_or_bad_timing_cannot_be_recommended(overrides: dict[str, object
         {"routes": [None]},
         {"routes": [_route(legs=[])]},
         {"routes": [_route([PATH[0], PATH[0]])]},
+        {"routes": [_route([(-180, 1), (180, 1)])]},
         {"routes": [_route([(float("nan"), 42), PATH[1]])]},
         {"routes": [_route([(0, 91), PATH[1]])]},
         {"routes": [_route(summary={"lengthInMeters": 0})]},
