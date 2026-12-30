@@ -5,7 +5,7 @@ import { CornersOutIcon } from "@phosphor-icons/react/CornersOut";
 import { Button } from "./components/ui/button";
 import {
   risks,
-  type Trip,
+  type Journey,
   type Route,
   type Checkpoint,
   type Position,
@@ -13,7 +13,7 @@ import {
 import { LiveMap } from "./LiveMap";
 
 export type MapProps = {
-  trip: Trip;
+  trip?: Pick<Journey, "origin" | "destination">;
   routes?: Route[];
   active?: string;
   checkpoint?: Checkpoint;
@@ -23,10 +23,12 @@ export type MapProps = {
 export function bounds({ trip, routes }: Pick<MapProps, "trip" | "routes">) {
   const all = routes?.length
     ? routes.flatMap((r) => r.geometry.coordinates)
-    : [
-        [trip.origin.longitude, trip.origin.latitude],
-        [trip.destination.longitude, trip.destination.latitude],
-      ];
+    : trip
+      ? [
+          [trip.origin.longitude, trip.origin.latitude],
+          [trip.destination.longitude, trip.destination.latitude],
+        ]
+      : [];
   let west = 180,
     east = -180,
     south = 90,
@@ -153,22 +155,23 @@ function Diagram(props: MapProps) {
                 </g>
               );
             })}
-          {[trip.origin, trip.destination].map((place, index) => {
-            const [x, y] = project([place.longitude, place.latitude]);
-            return (
-              <g key={place.name} transform={`translate(${x} ${y})`}>
-                <circle
-                  r={12}
-                  fill={index ? "#0f202b" : "#087f8c"}
-                  stroke="white"
-                  strokeWidth={3}
-                />
-                <text className="route-label" y={-20}>
-                  {place.name}
-                </text>
-              </g>
-            );
-          })}
+          {trip &&
+            [trip.origin, trip.destination].map((place, index) => {
+              const [x, y] = project([place.longitude, place.latitude]);
+              return (
+                <g key={place.name} transform={`translate(${x} ${y})`}>
+                  <circle
+                    r={12}
+                    fill={index ? "#0f202b" : "#087f8c"}
+                    stroke="white"
+                    strokeWidth={3}
+                  />
+                  <text className="route-label" y={-20}>
+                    {place.name}
+                  </text>
+                </g>
+              );
+            })}
         </g>
       </svg>
       <div className="diagram-controls">
@@ -224,7 +227,7 @@ export function JourneyMap(props: MapProps) {
           </li>
         ))}
       </ul>
-      {!props.routes?.length && (
+      {!props.routes && (
         <p className="map-hint">Evaluate routes to see checkpoint risks.</p>
       )}
     </section>

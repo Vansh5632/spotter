@@ -3,6 +3,7 @@ import type { components } from "./types/api";
 type Schemas = components["schemas"];
 export type Journey = Schemas["JourneyResponse"];
 export type Trip = Schemas["JourneyRequest"];
+export type Place = Schemas["Location"];
 export type Route = Schemas["Route"];
 export type Checkpoint = Schemas["Checkpoint"];
 export type Risk = Schemas["RiskLevel"];

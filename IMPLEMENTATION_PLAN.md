@@ -29,9 +29,21 @@ The master prompt's Phase 1 covers the repository and contract work in P0. The o
 
 ## Phase 3 — Live evaluation and session-scoped persistence
 
-- [ ] Implement and test provider normalization, weather matching, duplicate paths and request failure handling.
-- [ ] Add PostgreSQL migrations, cache expiry, session isolation and retrieval under the permitted storage policy.
-- [ ] Connect the live trip form and verify a real Chicago–Detroit journey. Run all checks before the overlay.
+- [x] Implement and test provider normalization, weather matching, duplicate paths and request failure handling.
+- [x] Add PostgreSQL migrations, cache expiry, session isolation and retrieval under the permitted storage policy.
+- [x] Connect the live trip form and verify a real Chicago–Detroit journey. Run all checks before the overlay.
+
+**Phase 3 verification** — Chromium submitted Chicago to Detroit on 30 December 2026 at 02:38 Chicago time with 45,000 lb and 25-mile spacing. HTTP 201 returned 13, 14 and 15 checkpoints, all Low. A won by duration, 1,079 seconds faster than B. All three arrival times and segment totals reconciled. The browser rendered live MapTiler routes. PostgreSQL tests verified rollback, CSRF, session isolation, permitted full snapshots with synthetic data, expiry and partial outages. 193 backend tests and 7 React tests passed. Lint, format, type and build checks passed. The SDK is a separate large chunk.
+
+**Skills** — Django Expert and Django Security guided session ownership and CSRF. Python Resilience and Error Handling Patterns guided timeouts, retries and sanitized responses. PostgreSQL Table Design, Supabase Postgres Best Practices and SQL Optimization Patterns guided indexes, bulk writes and prefetch. The unavailable `database-migration` skill was replaced by Django migration checks.
+
+**Retention** — Until the account terms are confirmed, only derived summaries are stored. Full route retrieval requires explicit permission. The live API signals this with `snapshot_available`. The forecast cache uses a provisional 15-minute TTL. Production verification remains pending.
+
+## Phase 4 — Corridor forecast
+
+- [ ] Generate a bounded grid from all route paths and fetch 49 UTC frames independently.
+- [ ] Render the three measurement layers with a local slider and consistent legends.
+- [ ] Verify missing data, geographic alignment, browser responsiveness and uninterrupted recommendations.
 
 ## Original starting point
 

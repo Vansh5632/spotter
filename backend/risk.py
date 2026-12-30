@@ -185,9 +185,18 @@ def recommend(summaries: Sequence[RouteSummary]) -> Recommendation:
         explanation = f"Route {winners[0]} is the only eligible route."
     else:
         runner_up = _priority(ranked[1])
-        labels = ("Severe miles", "High miles", "average risk", "duration in seconds")
+        labels = ("Severe miles", "High miles", "average risk", "duration")
         index = next(i for i, value in enumerate(best) if value != runner_up[i])
         first, second = float(best[index]), float(runner_up[index])
+        if index == 3:
+            difference = int(second - first)
+            minutes, seconds = divmod(difference, 60)
+            return Recommendation(
+                winners,
+                ordered,
+                "RECOMMENDED",
+                f"Route {winners[0]} wins on duration. It is {minutes} min {seconds} sec faster than Route {ordered[1]}.",
+            )
         explanation = f"Route {winners[0]} wins on {labels[index]} ({first:g} vs {second:g} for Route {ordered[1]})."
         if index in (0, 1):
             explanation = (

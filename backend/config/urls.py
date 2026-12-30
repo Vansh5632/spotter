@@ -4,8 +4,14 @@ from django.conf import settings
 from django.urls import path
 
 from health import HealthView
+from journeys.views import JourneyView, SearchView, SnapshotView
 
-urlpatterns = [path("api/v1/health/", HealthView.as_view(), name="health")]
+urlpatterns = [
+    path("api/v1/health/", HealthView.as_view(), name="health"),
+    path("api/v1/locations/search/", SearchView.as_view(), name="location-search"),
+    path("api/v1/journeys/", JourneyView.as_view(), name="journeys"),
+    path("api/v1/journeys/<uuid:id>/", SnapshotView.as_view(), name="journey"),
+]
 
 if settings.SPOTTER_PREVIEW:
     from preview import PreviewView

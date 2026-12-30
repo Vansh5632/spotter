@@ -6,6 +6,7 @@ import { bounds, type MapProps } from "./JourneyMap";
 import { risks } from "./types";
 
 const fit = (map: SDKMap, props: Pick<MapProps, "trip" | "routes">) => {
+  if (!props.trip) return;
   const { west, east, south, north } = bounds(props);
   const narrow = map.getContainer().clientWidth < 680;
   const padding = narrow
@@ -54,8 +55,8 @@ export function LiveMap(
         container: container.current,
         apiKey,
         style: sdk.MapStyle.BRIGHT.PASTEL,
-        center: [trip.origin.longitude, trip.origin.latitude],
-        zoom: 7,
+        center: trip ? [trip.origin.longitude, trip.origin.latitude] : [0, 0],
+        zoom: trip ? 7 : 2,
         geolocateControl: false,
         terrainControl: false,
         fullscreenControl: false,
@@ -139,10 +140,10 @@ export function LiveMap(
           const feature = event.features?.[0]?.properties;
           if (feature) pick(feature.routeId, feature.pointId);
         });
-        for (const [index, place] of [
-          trip.origin,
-          trip.destination,
-        ].entries()) {
+        for (const [index, place] of (trip
+          ? [trip.origin, trip.destination]
+          : []
+        ).entries()) {
           const element = document.createElement("div");
           element.className = index ? "pin end" : "pin";
           const label = document.createElement("span");

@@ -1,0 +1,156 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import Planner from "../src/Planner";
+import { possibleDepartures } from "../src/clock";
+import example from "../../contracts/three-route.json";
+
+const chicago = {
+  name: "Chicago, IL",
+  latitude: 41.8781,
+  longitude: -87.6298,
+  timezone: "America/Chicago",
+};
+const detroit = {
+  name: "Detroit, MI",
+  latitude: 42.3314,
+  longitude: -83.0458,
+  timezone: "America/Detroit",
+};
+const fetch = vi.fn();
+
+function renderPlanner() {
+  vi.stubEnv("VITE_MAPTILER_KEY", "");
+  vi.stubGlobal("fetch", fetch);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Planner />
+    </QueryClientProvider>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  fetch.mockReset();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  document.cookie = "csrftoken=; Max-Age=0";
+  window.history.replaceState(null, "", "/");
+});
+
+test("converts origin time to UTC and identifies both DST edge cases", () => {
+  expect(
+    possibleDepartures("2027-01-01T08:00", chicago.timezone)[0]?.value,
+  ).toBe("2027-01-01T14:00:00.000Z");
+  expect(possibleDepartures("2027-03-14T02:30", chicago.timezone)).toEqual([]);
+  expect(possibleDepartures("2027-11-07T01:30", chicago.timezone)).toEqual([
+    { label: "GMT-05:00", value: "2027-11-07T06:30:00.000Z" },
+    { label: "GMT-06:00", value: "2027-11-07T07:30:00.000Z" },
+  ]);
+});
+
+test("selects search results, requires a repeated time choice and sends CSRF-protected UTC", async () => {
+  fetch
+    .mockResolvedValueOnce(Response.json([chicago]))
+    .mockResolvedValueOnce(Response.json([detroit]))
+    .mockImplementationOnce(() => {
+      document.cookie = "csrftoken=local-test";
+      return Response.json({ status: "ok" });
+    })
+    .mockResolvedValueOnce(
+      Response.json(
+        {
+          ...example,
+          origin: chicago,
+          destination: detroit,
+          snapshot_available: true,
+        },
+        { status: 201 },
+      ),
+    );
+  renderPlanner();
+  fireEvent.change(screen.getByLabelText("Origin"), {
+    target: { value: "Chicago" },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /Chicago, IL/ }));
+  fireEvent.change(screen.getByLabelText("Destination"), {
+    target: { value: "Detroit" },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: /Detroit, MI/ }));
+  fireEvent.change(screen.getByLabelText(/Departure/), {
+    target: { value: "2030-11-03T01:30" },
+  });
+  fireEvent.change(screen.getByLabelText("Cargo weight"), {
+    target: { value: "0" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Evaluate routes" }));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "occurrence",
+  );
+  expect(fetch).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole("radio", { name: "GMT-06:00" }));
+  fireEvent.click(screen.getByRole("button", { name: "Evaluate routes" }));
+  await screen.findByText("Recommended");
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+    "/api/v1/locations/search/?q=Chicago",
+    "/api/v1/locations/search/?q=Detroit",
+    "/api/v1/health/",
+    "/api/v1/journeys/",
+  ]);
+  const options = fetch.mock.calls[3]![1];
+  expect(options.headers["X-CSRFToken"]).toBe("local-test");
+  expect(JSON.parse(options.body)).toEqual({
+    origin: chicago,
+    destination: detroit,
+    departure_time: "2030-11-03T07:30:00.000Z",
+    load_weight_lbs: 0,
+    checkpoint_interval_miles: 25,
+  });
+  expect(location.search).toBe("?journey_id=" + example.journey_id);
+  fireEvent.click(screen.getByRole("button", { name: "Edit trip" }));
+  fireEvent.change(screen.getByLabelText("Origin"), {
+    target: { value: "Ch" },
+  });
+  expect(screen.queryByText("Recommended")).toBeNull();
+  expect(location.search).toBe("");
+});
+
+test("reloads a saved evaluation without another POST", async () => {
+  history.replaceState(null, "", "/?journey_id=" + example.journey_id);
+  fetch.mockResolvedValueOnce(Response.json(example));
+  renderPlanner();
+  await screen.findByText(/Saved evaluation from/);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch.mock.calls[0]![0]).toBe(
+    "/api/v1/journeys/" + example.journey_id + "/",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Edit trip" }));
+  expect(screen.getByLabelText<HTMLInputElement>(/Departure/).value).toBe(
+    "2027-01-01T08:00",
+  );
+});
+
+test("does not let a failed place search become a resolved origin", async () => {
+  fetch.mockResolvedValueOnce(
+    Response.json({ message: "Search unavailable." }, { status: 503 }),
+  );
+  renderPlanner();
+  fireEvent.change(screen.getByLabelText("Origin"), {
+    target: { value: "Chicago" },
+  });
+  await screen.findByText("Search unavailable.");
+  fireEvent.change(screen.getByLabelText("Cargo weight"), {
+    target: { value: "0" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Evaluate routes" }));
+  await waitFor(() =>
+    expect(screen.getByText(/Select an origin/)).toBeDefined(),
+  );
+  expect(fetch).toHaveBeenCalledTimes(1);
+});

@@ -1,6 +1,6 @@
 # Spotter — Weather-Aware Truck Routing
 
-**Phase 2** provides a local React planner, Django REST Framework evaluation, PostgreSQL, a shared API contract and tests. The preview evaluates the synthetic example from [the algorithm](docs/02-core-algorithm.md#10-worked-end-to-end-synthetic-example).
+Spotter uses TomTom truck routes, Open-Meteo hourly forecasts and the MapTiler SDK. The React planner submits trips to Django REST Framework. PostgreSQL stores permitted evaluations and temporary forecast samples. The synthetic example exercises [the algorithm](docs/02-core-algorithm.md#10-worked-end-to-end-synthetic-example).
 
 **Goal** — Help a truck driver compare route alternatives by weather at estimated arrival times, load-aware risk and travel duration. The [assignment](reference/fs-assessment-spotter.pdf) and [project instructions](AGENTS.md) define the scope.
 
@@ -29,7 +29,7 @@ file.write_text("\n".join(lines) + "\n")
 PY
 ```
 
-Use [the environment template](.env.example) for variable names. Provider keys are optional for Phase 1. The development stack passes only the required settings to each service. PostgreSQL runs on the internal network. Django applies migrations after database readiness, then Vite starts and proxies `/api` to Django.
+Use [the environment template](.env.example) for variable names. Live location search and routing require `TOMTOM_API_KEY`. The development stack passes only the required settings to each service. PostgreSQL runs on the internal network. Django applies migrations after database readiness, then Vite starts and proxies `/api` to Django.
 
 ```sh
 export COMPOSE_FILE=docker-compose.dev.yml
@@ -39,7 +39,11 @@ curl -fsS http://127.0.0.1:8000/api/v1/health/
 curl -fsS http://127.0.0.1:5173/api/v1/health/
 ```
 
-Both endpoints should return `{"status":"ok"}`. Open [the development preview](http://127.0.0.1:5173/) and select **Evaluate routes**. With 45,000 lb and 25-mile spacing, B wins and C is excluded. Select C and inspect mile 50 to see the load rule. Enter zero cargo to make C eligible. At 10-mile spacing, additional checkpoints lack weather and no route qualifies.
+Both endpoints should return `{"status":"ok"}`. Open [the planner](http://127.0.0.1:5173/), select Chicago and Detroit from the suggestions, choose a future departure in Chicago time, enter cargo weight and select **Evaluate routes**. The weather service uses Open-Meteo's free noncommercial API. Forecasts are estimates. Truck restrictions depend on provider coverage and the vehicle information available.
+
+Open [the development preview](http://127.0.0.1:5173/?preview) to test without routing or forecast calls. With 45,000 lb and 25-mile spacing, B wins and C is excluded. Select C and inspect mile 50 to see the load rule. Enter zero cargo to make C eligible. At 10-mile spacing, additional checkpoints lack weather and no route qualifies.
+
+Full snapshots require verified permission to retain geocoding and route geometry. The default stores derived summaries only and the complete journey is available on the current page. Set `RETAIN_ROUTE_GEOMETRY=1` only if the terms permit this use and the 15-minute retention period. Retrieval uses the originating session. A snapshot is historical. Forecast samples expire 15 minutes after retrieval and expired rows are removed on the next evaluation.
 
 The local Compose stack enables `SPOTTER_PREVIEW=1` for the development-only `POST /api/v1/preview/evaluate/` endpoint. It uses a fixed clock, places and departure. Set `VITE_MAPTILER_KEY` in the root `.env` for the public basemap. Without a key or WebGL, the preview uses a labeled route diagram. The example uses illustrative geometry in southern England and the stated UTC times. The production build excludes the preview.
 
@@ -109,4 +113,4 @@ flowchart TD
 - Three routes requested; actual valid alternatives may be fewer. Never fabricate routes.
 - Route risk is based on checkpoint arrival times; the 0–48 hour slider is a separate forecast visualization.
 - PostgreSQL is a selected persistence layer, not where business rules are implemented.
-- Live journey evaluation, the forecast slider, hosting and the Loom recording are future work.
+- The forecast slider, hosting and the Loom recording are future work.

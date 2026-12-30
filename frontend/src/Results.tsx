@@ -18,6 +18,9 @@ import {
 
 type Select = (route: Route, point?: Checkpoint) => void;
 const categories = Object.values(risks);
+const measurement = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 3,
+});
 
 export function RouteList({
   journey,
@@ -74,7 +77,7 @@ export function RouteList({
               )}
             </span>
             <span className="flex justify-between font-mono text-sm">
-              <span>{summary.total_distance_miles} mi</span>
+              <span>{measurement.format(summary.total_distance_miles)} mi</span>
               <span>{duration(summary.total_duration_seconds)}</span>
               <span>{summary.average_risk?.toFixed(2) ?? "Unknown"} / 5</span>
             </span>
@@ -139,7 +142,7 @@ function PointDetails({
     <section className="point-details" aria-label="Checkpoint details">
       <div className="flex justify-between items-center">
         <h3>
-          Mile {point.distance_from_origin_miles}{" "}
+          Mile {measurement.format(point.distance_from_origin_miles)}{" "}
           <span>
             {risks[risk.final_risk].label}{" "}
             {risk.risk_score !== null && `· ${risk.risk_score}/5`}
@@ -165,7 +168,11 @@ function PointDetails({
               <img src={image} alt="" width={30} height={30} />
               {label}
             </dt>
-            <dd>{value === null ? "Unknown" : `${value} ${unit}`}</dd>
+            <dd>
+              {value === null
+                ? "Unknown"
+                : `${measurement.format(value)} ${unit}`}
+            </dd>
             <dd>{risks[level].label}</dd>
           </div>
         ))}
@@ -175,6 +182,11 @@ function PointDetails({
         <strong>{risks[risk.load_adjusted_wind_risk].label}</strong>
       </p>
       <p>{risk.reasons.join(" ")}</p>
+      {weather.retrieved_at && weather.provider !== "synthetic" && (
+        <p>
+          Open-Meteo forecast retrieved {localTime(weather.retrieved_at, "UTC")}
+        </p>
+      )}
     </section>
   );
 }
@@ -225,7 +237,7 @@ export function Analysis({
               <tr key={route_id}>
                 <th scope="row">{route_id}</th>
                 {categories.map(({ miles }) => (
-                  <td key={miles}>{summary[miles]}</td>
+                  <td key={miles}>{measurement.format(summary[miles])}</td>
                 ))}
                 <td>{summary.average_risk?.toFixed(2) ?? "Unknown"}</td>
                 <td>{duration(summary.total_duration_seconds)}</td>
@@ -248,7 +260,7 @@ export function Analysis({
                   <i
                     style={{ background: risks[point.risk.final_risk].color }}
                   />
-                  {point.distance_from_origin_miles} mi
+                  {measurement.format(point.distance_from_origin_miles)} mi
                 </span>
                 <small>{localTime(point.eta, point.timezone)}</small>
                 {risks[point.risk.final_risk].label}

@@ -5,6 +5,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "django>=5.2,<5.3",
     "djangorestframework>=3.16,<3.17",
+    "httpx>=0.28,<1",
     "psycopg[binary]>=3.2,<4",
     "pyproj>=3.7,<4",
     "timezonefinder>=9,<10",

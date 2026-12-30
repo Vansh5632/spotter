@@ -3,8 +3,8 @@ info:
   title: Spotter journey API
   version: 1.0.0
   description: >
-    Health is available locally. The journey, search and heatmap operations describe
-    the planned interface. The development preview posts JourneyRequest to
+    The health, search and journey operations are available locally.
+    The development preview posts JourneyRequest to
     /api/v1/preview/evaluate/ and returns JourneyResponse without persistence.
 servers:
   - url: /api/v1
@@ -37,7 +37,7 @@ paths:
         - name: q
           in: query
           required: true
-          schema: { type: string, minLength: 1 }
+          schema: { type: string, minLength: 3, maxLength: 200 }
       responses:
         "200":
           description: Candidate places with coordinates and timezone if known.
@@ -201,6 +201,7 @@ components:
       properties:
         journey_id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
+        snapshot_available: { type: boolean, description: Whether a full evaluation can be retrieved for this session. }
         status: { type: string, enum: [COMPLETED, NO_ROUTES] }
         origin: { $ref: "#/components/schemas/Location" }
         destination: { $ref: "#/components/schemas/Location" }
