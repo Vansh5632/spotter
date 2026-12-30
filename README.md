@@ -4,7 +4,7 @@ Spotter uses TomTom truck routes, Open-Meteo hourly forecasts and the MapTiler S
 
 **Goal** — Help a truck driver compare route alternatives by weather at estimated arrival times, load-aware risk and travel duration. The [assignment requirements](docs/01-requirements.md) and [project instructions](AGENTS.md) define the scope.
 
-**Current status** — Local development checks passed on 30 December 2026. The [release workflow](.github/workflows/deploy.yml) checks the selected commit on `main` before the operator publishes it over SSH. A local SSH drill verified the first release, an upgrade, a PostgreSQL backup and automatic rollback after a failed frontend check. The [release guide](docs/release.md) covers the planned Ohio `t3.small` host, recovery and demo. Hosted verification and the Loom recording remain pending.
+**Current status** — Local development checks passed on 30 December 2026. The [release workflow](.github/workflows/deploy.yml) checks `main`, builds the images on GitHub Actions, publishes them to GHCR and deploys them to EC2 over SSH. A local SSH drill verified the first release, an upgrade, a PostgreSQL backup and automatic rollback after a failed frontend check. The [release guide](docs/release.md) covers the Ohio `t3.small` host, recovery and demo. Hosted verification and the Loom recording remain pending.
 
 ## Run locally
 

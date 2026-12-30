@@ -17,11 +17,11 @@ The browser uses the server's recommendation. Missing data can make a route inco
 
 ## Single EC2 release
 
-The planned target is one Ubuntu LTS `t3.small` in Ohio (`us-east-2`) with 2 GiB RAM. Confirm storage, spending, DNS, TLS and [provider permissions](08-decisions-and-references.md) before provisioning. Install Docker Engine, Compose v2, curl and flock. Allow inbound HTTP and HTTPS. Restrict SSH to the operator's IP. Keep the database and Gunicorn private.
+The target is one Ubuntu LTS `t3.small` in Ohio (`us-east-2`) with 2 GiB RAM. Confirm storage, spending, DNS, TLS and [provider permissions](08-decisions-and-references.md) before provisioning. Install Docker Engine, Compose v2, curl and flock. Allow inbound HTTP and HTTPS. Restrict SSH to the operator's IP. Keep the database and Gunicorn private.
 
 ### Prepare the host
 
-Copy only the [environment template](../.env.example) to the EC2 user's home directory. On EC2, create the private file and edit it locally. Set fresh secrets, a lowercase hostname in `DJANGO_ALLOWED_HOSTS`, an absolute `TLS_DIR` containing `fullchain.pem` and `privkey.pem`, and the authorized provider keys. Keep the TomTom key server-side and restrict the public MapTiler key to the hostname. Preserve the original database password across updates.
+Copy only the [environment template](../.env.example) to the EC2 user's home directory. On EC2, create the private file and edit it locally. Set fresh secrets, a lowercase hostname or static IPv4 address in `DJANGO_ALLOWED_HOSTS`, an absolute `TLS_DIR` containing `fullchain.pem` and `privkey.pem`, and the authorized provider keys. Keep the TomTom key server-side and restrict the public MapTiler key to the public HTTPS origin. Preserve the original database password across updates.
 
 ```sh
 umask 077
@@ -33,29 +33,19 @@ chmod 600 "$SPOTTER_ENV"
 
 ### Release from the public GitHub repository
 
-Use a trusted operator workstation with Bash, Git, GitHub CLI and OpenSSH. Configure `~/.ssh/config` for the operator account. Verify the EC2 host key fingerprint through an independent trusted channel and pin the key in `known_hosts`. The SSH user needs Docker access and the private environment file above.
-
-```text
-Host spotter-ec2
-    HostName <public-hostname>
-    User ubuntu
-    IdentityFile ~/.ssh/spotter-deploy
-    IdentitiesOnly yes
-```
-
-Review the exact `main` revision and limit repository write access to trusted operators. From the repository, dispatch [Verify Spotter release](../.github/workflows/deploy.yml). The workflow runs CI on GitHub-hosted infrastructure and prints the release command after CI passes.
+The [Deploy Spotter workflow](../.github/workflows/deploy.yml) runs on application and deployment changes to `main`. To release the current commit again, dispatch it from the repository.
 
 ```sh
 gh workflow run deploy.yml --ref main
 ```
 
-After CI passes, compare the SHA in the run summary with the reviewed checkout. Run the command on the workstation from that checkout. The script checks GitHub for a successful manual release run on `main` for the exact commit before opening SSH.
+The workflow runs CI, builds the backend and Nginx images in parallel on GitHub-hosted runners, and pushes full commit SHA tags to GHCR. It verifies the images and checks for fixable critical vulnerabilities before deploying. The public browser map key comes from `VITE_MAPTILER_KEY` in GitHub Actions. Django, PostgreSQL and TomTom credentials stay on EC2.
 
-```sh
-infrastructure/scripts/publish.sh "$(git rev-parse HEAD)"
-```
+The GitHub `production` environment accepts only `main`. It holds the SSH key, pinned host key, hostname, AWS role and dedicated security group. GitHub uses OIDC to obtain temporary AWS credentials for that group's ingress rules. The job opens port 22 to its own address, sends the Compose file and scripts over SSH and closes the rule after deployment. Confirm that the runner security group has no ingress after a cancelled job.
 
-The workstation sends a tracked source archive over SSH. EC2 extracts it into `~/spotter/releases/`, builds the two images sequentially and tags them with the commit SHA. The host locks the release, waits for PostgreSQL, runs Django deployment checks, backs up the database on updates, applies migrations and creates the shared throttle table. The script checks Nginx, the frontend script tag and the API over HTTPS before recording the active SHA.
+EC2 pulls the tagged images using a temporary GHCR login. The release locks, checks the database, takes an update backup, runs migrations and verifies Nginx, the frontend and HTTPS health before recording the SHA in `~/.config/spotter/current-release`.
+
+For a static IPv4 address, Certbot uses the short-lived IP certificate profile. Nginx serves ACME challenges from `/var/lib/spotter-acme` on port 80. The renewal hook installs the updated files in `/etc/spotter/tls` and reloads Nginx. Check the renewal timer and run a renewal dry run after deployment.
 
 On EC2, inspect the running release from its extracted directory with `SPOTTER_ENV` set as above.
 
@@ -91,7 +81,7 @@ docker compose --env-file "$SPOTTER_ENV" exec -T db sh -c 'pg_restore --exit-on-
 docker compose --env-file "$SPOTTER_ENV" exec -T db sh -c 'psql -U "$POSTGRES_USER" -d spotter_recovery -c "SELECT count(*) FROM django_migrations"'
 ```
 
-Check migrations and row counts before cutover. For recovery, stop writes, point `POSTGRES_DB` at the restored database in the private environment file, and run the compatible release. Verify health and session access before reopening traffic. For a compatible rollback, rebuild the previous verified revision with the same environment. For an incompatible schema, restore a matching backup first. Preserve the original volume. A single host has downtime during failures and some upgrades.
+Check migrations and row counts before cutover. For recovery, stop writes, point `POSTGRES_DB` at the restored database in the private environment file, and run the compatible release. Verify health and session access before reopening traffic. For a compatible rollback, activate the previous verified image pair with its matching release configuration. For an incompatible schema, restore a matching backup first. Preserve the original volume. A single host has downtime during failures and some upgrades.
 
 ## Known limits
 

@@ -3,27 +3,25 @@ set -euo pipefail
 
 revision=${1:?Expected a full commit SHA}
 [[ $revision =~ ^[0-9a-f]{40}$ && $(git rev-parse HEAD) == "$revision" ]] || exit 1
+[[ ${GITHUB_ACTOR:?} =~ ^[a-zA-Z0-9_-]+$ && -n ${GHCR_TOKEN:?} ]] || exit 1
 
-run=$(gh run list --repo Vansh5632/spotter --workflow deploy.yml --branch main \
-    --commit "$revision" --event workflow_dispatch --status success --limit 1 \
-    --json databaseId --jq '.[0].databaseId // empty')
-if [[ ! $run =~ ^[0-9]+$ ]]; then
-    echo "No successful release check on main for $revision." >&2
-    exit 1
-fi
-
-# Only tracked production inputs travel to the instance. The operator's SSH
-# configuration supplies the destination, pinned host key and identity.
-git archive "$revision" .dockerignore docker-compose.yml backend contracts \
-    frontend/package.json frontend/package-lock.json frontend/index.html \
-    frontend/vite.config.ts frontend/tsconfig.json frontend/public frontend/src \
-    infrastructure/nginx infrastructure/scripts/deploy.sh infrastructure/scripts/backup.sh |
-    ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ForwardAgent=no spotter-ec2 "
+remote=(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ConnectTimeout=15 spotter-ec2)
+git archive "$revision" docker-compose.yml infrastructure/scripts/deploy.sh infrastructure/scripts/backup.sh |
+    "${remote[@]}" "
         set -eu
         umask 077
-        mkdir -p \"\$HOME/spotter/releases\"
-        cd \"\$(mktemp -d \"\$HOME/spotter/releases/$revision.XXXXXX\")\"
-        # Preserve tracked file modes for Gunicorn's non-root user.
+        mkdir -p \"\$HOME/spotter/releases/$revision\"
+        cd \"\$HOME/spotter/releases/$revision\"
         tar -xpf -
-        exec infrastructure/scripts/deploy.sh \"\$HOME/.config/spotter/production.env\" $revision
     "
+
+# The registry credential lasts only for this SSH session.
+printf '%s\n' "$GHCR_TOKEN" | "${remote[@]}" "
+    set -eu
+    umask 077
+    cd \"\$HOME/spotter/releases/$revision\"
+    export DOCKER_CONFIG=\$(mktemp -d)
+    trap 'rm -rf -- \"\$DOCKER_CONFIG\"' EXIT
+    docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin
+    infrastructure/scripts/deploy.sh \"\$HOME/.config/spotter/production.env\" $revision
+"

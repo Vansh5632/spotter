@@ -14,15 +14,15 @@ compose() {
 }
 
 activate() {
-    compose up -d --wait --wait-timeout 120 --no-build || return 1
+    compose up -d --wait --wait-timeout 120 --no-build --pull never || return 1
     compose exec -T nginx nginx -t || return 1
     host=$(compose exec -T backend printenv DJANGO_ALLOWED_HOSTS) || return 1
     binding=$(compose port nginx 443) || return 1
     port=${binding##*:}
     url="https://$host:$port"
-    curl --silent --show-error --fail --max-time 15 --resolve "$host:$port:127.0.0.1" "$url/" |
+    curl --silent --show-error --fail --max-time 15 --connect-to "$host:$port:127.0.0.1:$port" "$url/" |
         grep -q '<script' || return 1
-    curl --silent --show-error --fail --max-time 15 --resolve "$host:$port:127.0.0.1" "$url/api/v1/health/" |
+    curl --silent --show-error --fail --max-time 15 --connect-to "$host:$port:127.0.0.1:$port" "$url/api/v1/health/" |
         grep -q '"status":"ok"'
 }
 
@@ -31,9 +31,7 @@ if [ -f "$state/current-release" ]; then
     previous=$(cat "$state/current-release")
 fi
 compose config --quiet
-# Keep the Python and Node builds from competing for the t3.small's 2 GiB.
-compose build backend
-compose build nginx
+compose pull backend nginx
 compose up -d --wait db
 compose run --rm --no-deps backend python manage.py check --deploy
 if [ -n "$previous" ]; then

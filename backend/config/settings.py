@@ -3,7 +3,7 @@
 import os
 
 from django.core.exceptions import ImproperlyConfigured, ValidationError
-from django.core.validators import DomainNameValidator
+from django.core.validators import DomainNameValidator, validate_ipv4_address
 
 PRODUCTION = os.environ.get("DJANGO_PRODUCTION") == "1"
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
@@ -64,7 +64,10 @@ if PRODUCTION:
     try:
         DomainNameValidator(accept_idna=False)(host)
     except ValidationError as exc:
-        raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must contain one domain name.") from exc
+        try:
+            validate_ipv4_address(host)
+        except ValidationError:
+            raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must contain one domain name or IPv4 address.") from exc
     if host.endswith(".") or [f"https://{host}"] != CSRF_TRUSTED_ORIGINS:
         raise ImproperlyConfigured("Provide one hostname and its matching HTTPS origin.")
     if len(SECRET_KEY) < 50 or not DATABASES["default"]["PASSWORD"]:

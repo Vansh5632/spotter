@@ -75,7 +75,7 @@ spotter/
   .gitignore
 ```
 
-The public GitHub monorepo uses independently pinned frontend and backend dependencies. [Verify Spotter release](../.github/workflows/deploy.yml) calls CI. The operator runs [publish.sh](../infrastructure/scripts/publish.sh) locally to verify the result and send the checked commit over SSH. The host runs [deploy.sh](../infrastructure/scripts/deploy.sh) with its private environment file.
+The public GitHub monorepo uses independently pinned frontend and backend dependencies. [Deploy Spotter](../.github/workflows/deploy.yml) calls CI, builds both images on GitHub Actions and publishes them to GHCR. The runner uses [publish.sh](../infrastructure/scripts/publish.sh) to send the deployment files over SSH. The host runs [deploy.sh](../infrastructure/scripts/deploy.sh) with its private environment file.
 
 ## 3. Compose services and access
 
@@ -92,7 +92,7 @@ export COMPOSE_FILE=docker-compose.dev.yml
 docker compose up -d --build --wait --wait-timeout 120
 ```
 
-After completing the [host and workstation setup](release.md#single-ec2-release), dispatch the release checks from the repository.
+After completing the [host and GitHub setup](release.md#single-ec2-release), dispatch the release checks from the repository.
 
 ```sh
 gh workflow run deploy.yml --ref main
@@ -117,9 +117,9 @@ Commit only templates with placeholders. Do not bake server keys into images or 
 
 ## 5. CI/CD and deployment sequence
 
-1. Pushes and pull requests run CI. A manual dispatch from `main` repeats CI on the exact release commit.
-2. The operator verifies the successful release run for the exact SHA and sends tracked production files over SSH with host-key verification.
-3. Build the backend and Nginx images sequentially on EC2 and tag them with the commit SHA.
+1. Pushes and pull requests run CI. Application and deployment pushes to `main` or a manual dispatch run CI on the exact release commit.
+2. Build both images on GitHub, push commit SHA tags to GHCR and verify the images.
+3. Send Compose and release scripts over verified SSH. EC2 pulls the images using a temporary registry login.
 4. Wait for PostgreSQL and run Django's deployment checks.
 5. On updates, check the backup archive before running migrations. Create the shared throttle table if necessary.
 6. Start the Compose stack, check health and public TLS, then test static assets, `/api/v1/health/`, journey evaluation and heatmap on the hosted environment.

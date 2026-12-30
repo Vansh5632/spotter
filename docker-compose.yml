@@ -28,7 +28,7 @@ services:
 
   backend:
     <<: *service
-    image: spotter-backend:${SPOTTER_RELEASE:-local}
+    image: ghcr.io/vansh5632/spotter-backend:${SPOTTER_RELEASE:-local}
     build: ./backend
     environment:
       <<: *database
@@ -56,7 +56,7 @@ services:
 
   nginx:
     <<: *service
-    image: spotter-nginx:${SPOTTER_RELEASE:-local}
+    image: ghcr.io/vansh5632/spotter-nginx:${SPOTTER_RELEASE:-local}
     build:
       context: .
       dockerfile: infrastructure/nginx/Dockerfile
@@ -74,6 +74,7 @@ services:
       - "${HTTPS_BIND:-443}:443"
     volumes:
       - "${TLS_DIR:?Set the certificate directory}:/tls:ro"
+      - "${ACME_DIR:-/var/lib/spotter-acme}:/var/www/acme:ro"
     healthcheck:
       test: ["CMD-SHELL", "wget -q --no-check-certificate --header=\"Host: $$DJANGO_ALLOWED_HOSTS\" -O /dev/null https://127.0.0.1/api/v1/health/"]
       interval: 10s

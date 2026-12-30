@@ -31,6 +31,7 @@ def production_env(monkeypatch: pytest.MonkeyPatch) -> None:
     [
         ("DJANGO_ALLOWED_HOSTS", "*"),
         ("DJANGO_ALLOWED_HOSTS", "a.test,b.test"),
+        ("DJANGO_ALLOWED_HOSTS", "192.0.2.999"),
         ("CSRF_TRUSTED_ORIGINS", "http://spotter.test"),
         ("DJANGO_SECRET_KEY", "short"),
         ("POSTGRES_PASSWORD", ""),
@@ -42,8 +43,11 @@ def test_invalid_configuration(production_env: None, monkeypatch: pytest.MonkeyP
         runpy.run_path(str(Path(__file__).parents[1] / "config/settings.py"))
 
 
-def test_secure_proxy_and_cookies(production_env: None) -> None:
+@pytest.mark.parametrize("host", [HOST, "192.0.2.1"])
+def test_secure_proxy_and_cookies(production_env: None, monkeypatch: pytest.MonkeyPatch, host: str) -> None:
     """Require HTTPS and restrict sessions to the configured origin."""
+    monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", host)
+    monkeypatch.setenv("CSRF_TRUSTED_ORIGINS", f"https://{host}")
     production: dict[str, Any] = runpy.run_path(str(Path(__file__).parents[1] / "config/settings.py"))
     assert not production["DEBUG"]
     assert production["CACHES"]["default"]["BACKEND"] == "django.core.cache.backends.db.DatabaseCache"
@@ -60,7 +64,7 @@ def test_secure_proxy_and_cookies(production_env: None) -> None:
         "CSRF_COOKIE_SECURE",
     )
     with override_settings(**{key: production[key] for key in keys}), patch("health.connection.cursor"):
-        client = Client(enforce_csrf_checks=True, HTTP_HOST=HOST)
+        client = Client(enforce_csrf_checks=True, HTTP_HOST=host)
         assert client.get(HEALTH).status_code == 301
         response = client.get(HEALTH, HTTP_X_FORWARDED_PROTO="https")
         assert response.status_code == 200

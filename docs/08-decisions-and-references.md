@@ -31,7 +31,7 @@ Sources: `reference/fs-assessment-spotter.pdf` (original assignment) and owner-a
 | Heatmap hour 0 | Implemented as the UTC hour of evaluation. The slider does not change route recommendation. |
 | Unit, integration, UI/E2E, performance tests; CI | Executed locally. See README, IMPLEMENTATION_PLAN and performance-results. Hosted verification remains pending. |
 | Single EC2 host / Compose / Nginx static frontend, Django and PostgreSQL containers | Agreed; one machine, not a single Docker image |
-| EC2 size and region | Owner selected `t3.small` in Ohio (`us-east-2`). The public repository uses manual release checks from `main` and a separate workstation SSH step. |
+| EC2 size and region | Owner selected `t3.small` in Ohio (`us-east-2`). GitHub Actions publishes SHA-tagged images to GHCR and deploys them over SSH from `main`. |
 | One monorepo with independent dependencies, root Compose, docs, CI; no Nx/Turborepo | Agreed |
 
 ## 2. Must resolve or verify before hosted use
@@ -48,7 +48,7 @@ Do not hide uncertainty behind code. Use explicit acceptance from owner for a ma
 | Corridor buffer/grid | Implemented Web Mercator buffer and adaptive grid are recorded in IMPLEMENTATION_PLAN. Hosted quota and live overlay checks remain pending. |
 | Route duplication / eligibility | Geometry normalization is implemented and tested. Truck dimensions and gross weight remain unknown. |
 | Data retention and access | Journey snapshots store summaries and the forecast corridor only. Route geometry is not stored on those snapshots, and the planner does not reload a saved evaluation. Forecast samples last 15 minutes. The 10-minute route cache still stores normalized TomTom geometry. Obtain permitted cache retention. Anonymous session ownership and expiry are implemented locally. |
-| Performance and deployment | Confirm storage, DNS, TLS, costs and credentials with the owner. Verify the release on EC2, including memory during the frontend build and the production cache check. |
+| Performance and deployment | Verify the EC2 release, TLS renewal and production cache behavior. The frontend builds on GitHub Actions. |
 | Documentation and demo | Local README, OpenAPI, release notes and measurements exist. Complete the hosted URL and Loom. |
 
 ## 3. Known limitations
