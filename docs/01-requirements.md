@@ -70,13 +70,15 @@ Additional real-world risk factors (wind gusts/direction, fog, icing, flooding, 
 
 ## Acceptance checklist
 
-- [ ] Valid input produces up to three distinct available routes; missing alternatives are disclosed.
-- [ ] Each route has actual route-distance checkpoints, including origin and destination, and ETA-matched forecasts.
-- [ ] Classifications match exact thresholds and load rules for all boundary cases.
-- [ ] Segment risk miles reconcile to route distance and scores use a 1–5 distance-weighted scale.
-- [ ] Recommendation follows hard eligibility filtering and strict ordered priorities; ties remain equal.
-- [ ] All routes, even ineligible ones, are discoverable on the map and comparison panel.
-- [ ] Forecast slider offers 0 through 48 hours inclusive; independent weather overlays use consistent physical measurement legends.
-- [ ] Missing data, provider failures and stale snapshots are disclosed, not hidden or classified Low.
-- [ ] UI is usable, responsive and explainable; tested performance is reported honestly.
-- [ ] Source, run/setup instructions, assumptions, live hosted app and Loom are delivered.
+Local evidence on 30 December 2026: 239 Pytest cases, 13 Vitest cases, health checks, lint, type checks and the frontend build. Playwright was not rerun after the segment contract change. Hosted app and Loom remain outstanding.
+
+- [x] Valid input produces up to three distinct available routes; missing alternatives are disclosed.
+- [x] Each route has actual route-distance checkpoints, including origin and destination, and ETA-matched forecasts.
+- [x] Classifications match exact thresholds and load rules for all boundary cases.
+- [x] Segment risk miles reconcile to route distance and scores use a 1–5 distance-weighted scale.
+- [x] Recommendation follows hard eligibility filtering and strict ordered priorities; ties remain equal.
+- [x] All routes, even ineligible ones, are discoverable on the map and comparison panel.
+- [x] Forecast slider offers 0 through 48 hours inclusive; independent weather overlays use consistent physical measurement legends.
+- [x] Missing data, provider failures and stale snapshots are disclosed, not hidden or classified Low.
+- [ ] UI is usable, responsive and explainable; tested performance is reported honestly. Local measurements are in [performance-results.md](performance-results.md). Playwright was not rerun after the latest payload change.
+- [ ] Source, run/setup instructions, assumptions, live hosted app and Loom are delivered. Source and local setup are in the README. Hosted URL and Loom are still outstanding.

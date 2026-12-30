@@ -4,7 +4,6 @@
 !Dockerfile.dev
 !Dockerfile
 !*.py
-preview.py
 !config/
 !config/*.py
 !journeys/

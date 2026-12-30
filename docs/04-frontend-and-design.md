@@ -16,7 +16,7 @@ Industrial minimalism / weather intelligence. A hybrid map-first operations dash
 - Form: origin/destination search and selection, departure date/time with origin timezone, cargo weight in lbs, 10/25/50-mile interval (default 25), explicit evaluate action. Validate on client for usability, backend authoritative.
 - Sidebar: recommended route prominently indicated, show all candidate routes including excluded (reason, elapsed time, ETA, miles, mean score or unavailable). User selection/highlighting is not a change to recommendation.
 - Expandable analysis: aligned comparison metrics, absolute risk miles (and optional proportional bars), reason why winning route wins; checkpoint timeline ordered by elapsed distance/ETA. Show primary deciding criterion and tradeoffs, do not suggest No Travel is safe. Route labels independent of risk colors.
-- Map: zoom/pan/fit to routes, origin/destination markers, three routes where available, risk-colored road geometry and checkpoint markers, selected route outline/line weight, route label and accessible list of checkpoints. At low zoom, manage clustering/marker visibility without losing access to data; selected route on top where paths overlap.
+- Map: zoom/pan/fit to routes, origin/destination markers, three routes where available, risk-colored road geometry and checkpoint markers, selected route outline/line weight, route label and accessible list of checkpoints. The map rebuilds each risk-colored slice from the route LineString, `vertex_start`/`vertex_end` and the checkpoint endpoints. At low zoom, manage clustering/marker visibility without losing access to data; selected route on top where paths overlap. Forecast is available on the MapTiler map. The diagram fallback labels Forecast as unavailable.
 - Click a checkpoint: distance, actual ETA and zone, wind/rain/snow values and units, load, individual and adjusted risk, final risk/score and triggered rule(s). Unknown shown explicitly.
 - Heatmap: selectable Wind / Rain / Snow layers, slider 0 through 48 inclusive, absolute units and timestamp; optionally playback/pause with no auto-play on page load, reduced-motion support. Heatmap opacity and visibility may be controlled so risk-colored lines are legible. Do not conflate risk legend and absolute weather intensity legend.
 - Distinct loading/error states for location search, evaluation and heatmap. Valid journey with fewer routes, no eligible routes, incomplete data and heatmap failure must be readable. Don't retain outdated active recommendation after edited inputs without clearly marking stale view.
@@ -44,18 +44,21 @@ Original assets: own route-inspired logo (no Spotter logo/brand mimicry), lightw
 
 ```text
 frontend/src/
-  app/App.tsx
-  features/
-    journey/  JourneyForm, LocationSearch, useJourney
-    routes/   RouteList, RouteCard, RiskDistribution, ComparisonPanel
-    map/      JourneyMap, RouteLayer, CheckpointLayer, CheckpointPopup
-    weather/  WeatherHeatmap, ForecastSlider, WeatherLayerSelector, WeatherLegend
-  services/   api, journeyApi, weatherApi
-  types/      DTO contracts, enums
-  hooks/
-  components/
-  utils/
-  styles/
+  main.tsx              # planner entry
+  Planner.tsx           # live journey shell
+  JourneyForm.tsx       # origin, destination, departure, cargo, spacing
+  LocationSearch.tsx    # suggestion search
+  DeparturePicker.tsx   # origin-local calendar and time
+  Results.tsx           # route list, comparison, checkpoints
+  LiveMap.tsx           # MapTiler map, segments, Forecast
+  JourneyMap.tsx        # diagram fallback
+  Forecast.tsx          # 0–48 h overlay
+  api.ts
+  types.ts              # shared types and segmentCoordinates()
+  types/api.d.ts        # generated from OpenAPI
+  clock.ts
+  style.css
+  components/ui/        # button, input
 ```
 
 - React Hook Form/Zod checks form; server validates and computes. Share enum/types via a documented API contract, not independent duplicate risk algorithms.

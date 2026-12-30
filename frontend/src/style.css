@@ -87,15 +87,6 @@ h3 {
   border-left: 1px solid #43515b;
   padding-left: 22px;
 }
-.preview-label {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #c2e5ea;
-  font-weight: 700;
-  font-size: 13px;
-}
 .sidebar {
   background: white;
   padding: 24px;
@@ -404,9 +395,6 @@ h3 {
   .time-inputs input {
     height: 44px;
   }
-}
-.preview-label:hover {
-  text-decoration: underline;
 }
 .trip-summary p {
   overflow-wrap: anywhere;
@@ -994,9 +982,6 @@ td {
   }
   .masthead h1 {
     font-size: 20px;
-  }
-  .preview-label {
-    font-size: 12px;
   }
   .results {
     display: block;

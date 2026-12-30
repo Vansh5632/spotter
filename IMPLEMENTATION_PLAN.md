@@ -37,7 +37,7 @@ The master prompt's Phase 1 covers the repository and contract work in P0. The o
 
 **Skills** — Django Expert and Django Security guided session ownership and CSRF. Python Resilience and Error Handling Patterns guided timeouts, retries and sanitized responses. PostgreSQL Table Design, Supabase Postgres Best Practices and SQL Optimization Patterns guided indexes, bulk writes and prefetch. The unavailable `database-migration` skill was replaced by Django migration checks.
 
-**Retention** — Until the account terms are confirmed, only derived summaries are stored. Full route retrieval requires explicit permission. The live API signals this with `snapshot_available`. The forecast cache uses a provisional 15-minute TTL. Production verification remains pending.
+**Retention** — Until the account terms are confirmed, snapshot geometry stays off by default. Full route retrieval requires explicit permission. The live API signals this with `snapshot_available`. Forecast samples last 15 minutes. A later change added a 10-minute normalized route cache that stores TomTom geometry even when snapshot retention is off. Production verification remains pending.
 
 ## Phase 4 — Corridor forecast
 
@@ -76,11 +76,11 @@ The master prompt's Phase 1 covers the repository and contract work in P0. The o
 
 **Skills** — Django Security guided secure proxy and cookie settings. Verification Before Completion guided the local release, restart, recovery and browser checks. Public deployment, cache expiry on the host and the recording await an approved target.
 
-## Original starting point
+## Current status
 
-The working folder contains the original assessment, project instructions, README, eight planning documents and [TomTom feasibility checks](TOMTOM_PREFLIGHT.md). There is no Git history, application code, dependency lockfile, database schema, application test suite, deployment configuration or CI workflow. P0 has started with provider checks. Owners are roles for assignment, and one developer can cover multiple roles.
+The repository now contains the application, lockfiles, migrations, tests, Compose files, CI and release scripts. Local verification on 30 December 2026 passed 239 Pytest cases and 13 Vitest cases, plus Django checks, Ruff, mypy, ESLint, Prettier, TypeScript, the Vite build and both health endpoints. Playwright, Locust and Lighthouse were not rerun after the segment contract change. Hosted deploy and the Loom recording remain outstanding.
 
-The [assignment](reference/fs-assessment-spotter.pdf) governs explicit requirements. The [project instructions](AGENTS.md), [algorithm](docs/02-core-algorithm.md) and [decision log](docs/08-decisions-and-references.md) govern approved details. The [roadmap](docs/07-implementation-roadmap.md) guides sequencing. Report conflicts for owner resolution before implementing the affected behavior. Keep the source documents as the baseline and record any approved clarifications with their evidence.
+The [assignment](reference/fs-assessment-spotter.pdf) governs explicit requirements. The [project instructions](AGENTS.md), [algorithm](docs/02-core-algorithm.md) and [decision log](docs/08-decisions-and-references.md) govern approved details. The [roadmap](docs/07-implementation-roadmap.md) records what shipped and what remains. Report conflicts for owner resolution before implementing the affected behavior.
 
 ## What the driver should experience
 
@@ -239,8 +239,8 @@ These items come from [doc 08](docs/08-decisions-and-references.md). Proposed va
 | P1 / P2 | Core and Integration | Verify the approved duplicate-path rule, integer distances and exact averages. Test near-equal values, invalid anchors and exact multiples. |
 | P2 / P4 | Integration and Frontend | Verify the [approved timezone policy](docs/08-decisions-and-references.md) through the serialized request and checkpoint display. Test missing origin zones, repeated and skipped times and labeled UTC fallback. |
 | P2 | Integration and Core | Verify the approved precipitation bucket and wind interpolation policies, units, horizon, issue metadata and model freshness. |
-| P3 | Integration and coordinator | Agree retention, expiry, deletion and session access. Validate proposed 24-hour geocoding, 10-minute routing and 15–30-minute forecast and heatmap caches against terms and freshness. Confirm HTTP schemas, warnings and error precedence. |
-| P5 | Heatmap and Frontend | Choose the exact UTC reference for hour zero. The proposal uses the forecast reference at evaluation. Verify grid projection, buffer width, spacing, 200–400 point starting budget, scale, interpolation, mask and raster replacement. The slider horizon does not cap trip duration. |
+| P3 | Integration and coordinator | Session access, snapshot expiry and HTTP schemas are implemented. Forecast and heatmap caches last 15 minutes. The route cache lasts 10 minutes. Geocoding is not cached on the server. Provider permission for these TTLs remains open. |
+| P5 | Heatmap and Frontend | Hour zero is the UTC hour of evaluation. Grid, raster and slider behavior are implemented locally. Hosted overlay checks remain pending. The slider horizon does not cap trip duration. |
 | P6 / P7 | QA and project owner | Confirm quota and performance budgets, EC2 region, instance, storage, DNS, TLS, costs, credentials, deployment approval, migration and recovery path. Select a reproducible real demonstration journey. |
 
 The first implementation handoff is the P0 contract and feasibility record. Each subsequent handoff should identify requirements covered, inputs and outputs, changed files, approved decisions, exact test outcomes, blockers and the next dependent task.

@@ -2,20 +2,13 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon } from "@phosphor-icons/react/ArrowRight";
 import { PathIcon } from "@phosphor-icons/react/Path";
-import { MapPinIcon } from "@phosphor-icons/react/MapPin";
 import { PencilSimpleIcon } from "@phosphor-icons/react/PencilSimple";
 import { Button } from "./components/ui/button";
 import { JourneyMap } from "./JourneyMap";
 import { Analysis, RouteList } from "./Results";
 import { JourneyForm } from "./JourneyForm";
 import { evaluate, snapshot } from "./api";
-import {
-  localTime,
-  type Journey,
-  type Trip,
-  type Route,
-  type Checkpoint,
-} from "./types";
+import { localTime, type Journey, type Route, type Checkpoint } from "./types";
 
 function updateLocation(id?: string) {
   const url = new URL(window.location.href);
@@ -24,11 +17,9 @@ function updateLocation(id?: string) {
   window.history.replaceState(null, "", url);
 }
 
-export default function Planner({ preview }: { preview?: Trip }) {
+export default function Planner() {
   const [id, setId] = useState(() =>
-    preview
-      ? null
-      : new URLSearchParams(window.location.search).get("journey_id"),
+    new URLSearchParams(window.location.search).get("journey_id"),
   );
   const saved = useQuery({
     queryKey: ["journey", id],
@@ -40,7 +31,6 @@ export default function Planner({ preview }: { preview?: Trip }) {
   if (id && saved.isPending) return <p role="status">Loading saved journey…</p>;
   return (
     <Workspace
-      preview={preview}
       initial={saved.data}
       snapshotError={id ? saved.error : null}
       clearSnapshot={() => setId(null)}
@@ -49,12 +39,10 @@ export default function Planner({ preview }: { preview?: Trip }) {
 }
 
 function Workspace({
-  preview,
   initial,
   snapshotError,
   clearSnapshot,
 }: {
-  preview?: Trip;
   initial?: Journey;
   snapshotError: Error | null;
   clearSnapshot: () => void;
@@ -64,17 +52,14 @@ function Workspace({
   const [checkpoint, setCheckpoint] = useState<Checkpoint>();
   const [showSnapshot, setShowSnapshot] = useState(!!initial);
   const evaluation = useMutation({
-    mutationFn: (trip: Trip) => evaluate(trip, !!preview),
+    mutationFn: evaluate,
     retry: false,
     onSuccess: (result) => {
       setEditing(false);
       setActive(undefined);
       setCheckpoint(undefined);
       setShowSnapshot(false);
-      if (!preview)
-        updateLocation(
-          result.snapshot_available ? result.journey_id : undefined,
-        );
+      updateLocation(result.snapshot_available ? result.journey_id : undefined);
     },
   });
   const journey = evaluation.data ?? (showSnapshot ? initial : undefined);
@@ -107,14 +92,6 @@ function Workspace({
           Spotter
         </h1>
         <span className="head-sub">Weather-aware truck routing</span>
-        {import.meta.env.DEV && (
-          <a href={preview ? "./" : "?preview"} className="preview-label">
-            <MapPinIcon size={17} aria-hidden />{" "}
-            {preview
-              ? "Synthetic journey · Live planner"
-              : "Try synthetic journey"}
-          </a>
-        )}
       </header>
       <aside className="sidebar">
         {journey && !editing && (
@@ -151,7 +128,6 @@ function Workspace({
         )}
         <div hidden={!!journey && !editing}>
           <JourneyForm
-            preview={preview}
             initial={initial}
             onSubmit={evaluation.mutate}
             onEdit={edit}
@@ -173,8 +149,8 @@ function Workspace({
       </aside>
       <div className="workspace">
         <JourneyMap
-          journeyId={preview ? undefined : journey?.journey_id}
-          trip={journey ?? preview}
+          journeyId={journey?.journey_id}
+          trip={journey}
           routes={journey?.routes}
           active={selectedId}
           checkpoint={checkpoint}

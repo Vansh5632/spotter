@@ -4,8 +4,6 @@ info:
   version: 1.0.0
   description: >
     The health, search and journey operations are available locally.
-    The development preview posts JourneyRequest to
-    /api/v1/preview/evaluate/ and returns JourneyResponse without persistence.
 servers:
   - url: /api/v1
 paths:
@@ -91,23 +89,6 @@ paths:
         "500": { $ref: "#/components/responses/Failure" }
         "502": { $ref: "#/components/responses/BadProvider" }
         "503": { $ref: "#/components/responses/Unavailable" }
-  /journeys/{id}/:
-    parameters:
-      - $ref: "#/components/parameters/JourneyId"
-    get:
-      operationId: getJourney
-      summary: Retrieve the original evaluation for this session
-      security:
-        - session: []
-      responses:
-        "200":
-          description: Dated snapshot of the original evaluation.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/JourneyResponse" }
-        "404": { $ref: "#/components/responses/Missing" }
-        "429": { $ref: "#/components/responses/Limited" }
-        "500": { $ref: "#/components/responses/Failure" }
   /journeys/{id}/heatmap/:
     parameters:
       - $ref: "#/components/parameters/JourneyId"
@@ -206,7 +187,6 @@ components:
       properties:
         journey_id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
-        snapshot_available: { type: boolean, description: Whether a full evaluation can be retrieved for this session. }
         status: { type: string, enum: [COMPLETED, NO_ROUTES] }
         origin: { $ref: "#/components/schemas/Location" }
         destination: { $ref: "#/components/schemas/Location" }

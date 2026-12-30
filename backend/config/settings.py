@@ -8,10 +8,8 @@ from django.core.validators import DomainNameValidator
 PRODUCTION = os.environ.get("DJANGO_PRODUCTION") == "1"
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = not PRODUCTION and os.environ.get("DJANGO_DEBUG") == "1"
-SPOTTER_PREVIEW = not PRODUCTION and os.environ.get("SPOTTER_PREVIEW") == "1"
 TOMTOM_API_KEY = os.environ.get("TOMTOM_API_KEY", "")
 CSRF_TRUSTED_ORIGINS = list(filter(None, os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")))
-RETAIN_ROUTE_GEOMETRY = os.environ.get("RETAIN_ROUTE_GEOMETRY") == "1"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 64 * 1024
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "backend"]
 ROOT_URLCONF = "config.urls"

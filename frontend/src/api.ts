@@ -47,21 +47,18 @@ function csrfToken() {
     ?.slice(10);
 }
 
-export async function evaluate(trip: Trip, preview: boolean) {
+export async function evaluate(trip: Trip) {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
   const signal = AbortSignal.timeout(30000);
-  if (!preview) {
-    if (!csrfToken())
-      await read(await fetch("/api/v1/health/", { signal, cache: "no-store" }));
-    const token = csrfToken();
-    if (!token)
-      throw new Error("Enable cookies and reload to evaluate routes.");
-    headers["X-CSRFToken"] = decodeURIComponent(token);
-  }
+  if (!csrfToken())
+    await read(await fetch("/api/v1/health/", { signal, cache: "no-store" }));
+  const token = csrfToken();
+  if (!token) throw new Error("Enable cookies and reload to evaluate routes.");
+  headers["X-CSRFToken"] = decodeURIComponent(token);
   return readJourney(
-    await fetch(preview ? "/api/v1/preview/evaluate/" : "/api/v1/journeys/", {
+    await fetch("/api/v1/journeys/", {
       method: "POST",
       headers,
       body: JSON.stringify(trip),
