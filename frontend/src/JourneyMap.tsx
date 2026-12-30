@@ -111,6 +111,24 @@ function Diagram(props: MapProps) {
                       onClick={() => select(route)}
                     />
                   ))}
+                  {route.summary.restricted_sections?.map((section, index) => (
+                    <polyline
+                      key={index}
+                      points={section.coordinates
+                        .map((p) => project(p).join(","))
+                        .join(" ")}
+                      stroke="#5b21b6"
+                      strokeWidth={8}
+                      strokeDasharray="10 6"
+                      fill="none"
+                      vectorEffect="non-scaling-stroke"
+                      onClick={() => select(route)}
+                    >
+                      <title>
+                        Restricted section on Route {route.route_id}
+                      </title>
+                    </polyline>
+                  ))}
                   {route.checkpoints.slice(1, -1).map((point) => {
                     const [x, y] = project([point.longitude, point.latitude]);
                     return (
@@ -221,13 +239,21 @@ export function JourneyMap(props: MapProps) {
       ) : (
         <Diagram {...props} />
       )}
-      <ul className="legend" aria-label="Risk levels">
+      <ul className="legend" aria-label="Weather risk and road restrictions">
         {Object.values(risks).map(({ label, color }) => (
           <li key={label}>
             <i style={{ background: color }} />
             {label}
           </li>
         ))}
+        {props.routes?.some(
+          (route) => route.summary.restricted_sections?.length,
+        ) && (
+          <li>
+            <i className="restricted-key" />
+            Restricted road
+          </li>
+        )}
       </ul>
       {!props.routes && (
         <p className="map-hint">Evaluate routes to see checkpoint risks.</p>

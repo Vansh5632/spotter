@@ -1,4 +1,4 @@
-"""Bounded HTTP GETs with provider-neutral failures and redacted logging."""
+"""Bounded provider requests with sanitized errors and redacted logging."""
 
 import logging
 import random
@@ -19,13 +19,18 @@ class ProviderError(Exception):
         self.message = message
 
 
-def get_json(url: str, params: list[tuple[str, str]], *, provider: str) -> object:
-    """Retry a transient GET once. Never log a URL, credentials or journey coordinates."""
+def get_json(
+    url: str, params: list[tuple[str, str]], *, provider: str, body: dict[str, object] | None = None
+) -> object:
+    """Retry a transient GET once. An optional routing POST has a single attempt."""
     with httpx.Client(timeout=httpx.Timeout(8, connect=3), follow_redirects=False) as client:
         for attempt in range(2):
             started = time.monotonic()
             try:
-                response = client.get(url, params=tuple(params))
+                if body is None:
+                    response = client.get(url, params=tuple(params))
+                else:
+                    response = client.post(url, params=tuple(params), json=body)
             except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError):
                 response = None
             except httpx.DecodingError as exc:
@@ -40,6 +45,7 @@ def get_json(url: str, params: list[tuple[str, str]], *, provider: str) -> objec
             )
             if (
                 status not in (0, 502, 503, 504)
+                or body is not None
                 or attempt
                 or (response is not None and "Retry-After" in response.headers)
             ):

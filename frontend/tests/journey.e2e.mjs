@@ -46,6 +46,7 @@ async function intercept(page) {
     const req = route.request();
     const url = new URL(req.url());
     const path = url.pathname;
+    if (url.protocol === "blob:") return route.continue();
     if (url.origin !== base) {
       // Render the real geographic layers over a local, tile-free style.
       if (path.endsWith("/style.json")) {

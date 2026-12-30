@@ -22,6 +22,40 @@ function renderPreview(response: Response) {
   return fetch;
 }
 
+test("distinguishes truck access from a low weather score when no route qualifies", async () => {
+  const route = example.routes[0]!;
+  renderPreview(
+    Response.json({
+      ...example,
+      routes: [
+        {
+          ...route,
+          summary: {
+            ...route.summary,
+            average_risk: 1,
+            eligibility_status: "RESTRICTED",
+            eligibility_reasons: [
+              "Truck travel is unavailable on part of this route.",
+            ],
+            restricted_sections: [route.geometry],
+          },
+        },
+      ],
+      recommendation: {
+        ...example.recommendation,
+        status: "NO_ELIGIBLE_ROUTE",
+        recommended_route_ids: [],
+      },
+    }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Evaluate routes" }));
+  await screen.findByText("No eligible truck route found");
+  expect(screen.getByText("Weather 1.00 / 5")).toBeDefined();
+  expect(screen.getByText("Restricted road")).toBeDefined();
+  expect(screen.getByText("Restricted section on Route A")).toBeDefined();
+  expect(screen.queryByText("Recommended")).toBeNull();
+});
+
 test("submits the example, keeps the recommendation when inspecting C, and clears stale results", async () => {
   const fetch = renderPreview(Response.json(example));
   expect(screen.queryByText("Recommended")).toBeNull();

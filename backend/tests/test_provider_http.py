@@ -19,6 +19,17 @@ def test_failures(status: int, expected: int, calls: int) -> None:
     assert "secret" not in str(error.value)
 
 
+def test_optional_post_is_bounded() -> None:
+    """The optional detour has its own single-attempt budget."""
+    with (
+        patch("httpx.Client.post", side_effect=httpx.ReadTimeout("timeout")) as post,
+        pytest.raises(ProviderError) as error,
+    ):
+        get_json("https://example.test", [], provider="TomTom", body={"avoidAreas": {}})
+    post.assert_called_once_with("https://example.test", params=(), json={"avoidAreas": {}})
+    assert error.value.status == 503
+
+
 def test_timeout_recovery() -> None:
     """A transient timeout may recover within the retry budget."""
     with patch("httpx.Client.get", side_effect=[httpx.ReadTimeout("timeout"), httpx.Response(200, json=[])]) as get:

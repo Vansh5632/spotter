@@ -343,6 +343,12 @@ h3 {
   height: 10px;
   border-radius: 50%;
 }
+.legend .restricted-key {
+  width: 20px;
+  height: 0;
+  border-top: 4px dashed #5b21b6;
+  border-radius: 0;
+}
 .map-hint {
   bottom: 47px;
   color: var(--color-secondary);

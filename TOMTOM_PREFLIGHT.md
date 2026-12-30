@@ -66,6 +66,12 @@ The [curl checks](check-tomtom.sh) returned HTTP 200 for three place searches an
 
 The first Chicago–Detroit route had 4,522 vertices and 49 progress anchors. Using known zones, Python `zoneinfo` converted 08:46:17 Chicago time to 14:46:17 UTC. Adding 15,450 seconds gave 14:03:47 Detroit time, matching TomTom. Coordinate lookup and DST edge cases still need tests.
 
+## Localized detours
+
+When TomTom reports an interior restricted section, the adapter can send one additional Calculate Route POST with the original truck settings, departure and endpoints. It uses `avoidAreas.rectangles` around the affected geometry, with a 0.0001° margin and a maximum of ten rectangles. The adapter skips missing or invalid spans, spans touching an endpoint, boxes larger than one degree on either axis and unsupported coordinates. It requires complete truck-mode coverage on the returned detours and rejects closures, duplicates and paths crossing an avoidance area. The display keeps up to three distinct options, prioritizing unrestricted alternatives. Normal timing, weather and eligibility checks apply to every candidate. Failed avoidance keeps the original exclusions. See the [TomTom request format](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route).
+
+A controlled Chicago–Detroit test used a live route and injected a simulated closure at its midpoint in memory. The live avoidance response returned three distinct truck routes, each outside the marked rectangle. The evaluation used synthetic weather. This confirms the request format and bypass behavior for that test, with actual truck restrictions dependent on provider coverage. The API includes restricted sections for display. The default storage policy omits their geometry.
+
 ## Evidence required before integration
 
 1. **Coordinator** — Verify regional coverage, quotas and usage accounting. Check permission to display TomTom geometry on MapTiler, attribution, caching and snapshot retention before storing provider data. [TomTom account plans](https://docs.tomtom.com/platform/documentation/my-tomtom/plans-balance-and-top-ups)

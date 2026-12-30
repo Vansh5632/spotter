@@ -44,14 +44,22 @@ def test_session_snapshot(client: Client, retain: bool) -> None:
     with (
         override_settings(RETAIN_ROUTE_GEOMETRY=retain, TOMTOM_API_KEY="test"),
         patch("django.utils.timezone.now", return_value=NOW),
-        patch("tomtom.truck_routes", return_value=[Candidate("A", PATH)]),
+        patch(
+            "tomtom.truck_routes",
+            return_value=[
+                Candidate("A", PATH, ("Truck travel unavailable.",), (PATH.geometry,)),
+                Candidate("B", PATH, detour=True),
+            ],
+        ),
         patch("open_meteo.forecast", side_effect=lambda points: dict.fromkeys(points, SAMPLE)) as weather,
     ):
         response = client.post(URL, REQUEST, content_type="application/json")
         assert response.status_code == 201
         result = response.json()
         assert result["snapshot_available"] == retain
-        assert result["recommendation"]["recommended_route_ids"] == ["A"]
+        assert result["recommendation"]["recommended_route_ids"] == ["B"]
+        assert result["routes"][0]["summary"]["restricted_sections"]
+        assert result["routes"][1]["summary"]["detour"]
         path = URL + result["journey_id"] + "/"
         assert Client().get(path).status_code == 404
         saved = client.get(path)
@@ -59,7 +67,8 @@ def test_session_snapshot(client: Client, retain: bool) -> None:
             assert saved.json() == result
         else:
             assert saved.status_code == 404
-            assert Route.objects.get().geometry is None
+            assert not Route.objects.exclude(geometry=None).exists()
+            assert "restricted_sections" not in Route.objects.get(route_id="A").summary
             assert "origin" not in Journey.objects.get().metadata
         weather.assert_called_once()
         with patch("django.utils.timezone.now", return_value=NOW + timedelta(minutes=15)):

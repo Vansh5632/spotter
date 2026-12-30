@@ -6,7 +6,7 @@ from datetime import datetime
 
 from journey_inputs import JourneyInput, timezone_for
 from risk import CheckpointRisk, Risk, RouteSummary, classify, recommend, segment_risk, summarize
-from routing import MM_PER_MILE, Checkpoint, RoutePath, Segment, checkpoints
+from routing import MM_PER_MILE, Checkpoint, Position, RoutePath, Segment, checkpoints
 
 
 @dataclass(frozen=True)
@@ -16,6 +16,8 @@ class Candidate:
     route_id: str
     path: RoutePath
     restrictions: tuple[str, ...] = ()
+    restricted_sections: tuple[tuple[Position, ...], ...] = ()
+    detour: bool = False
 
 
 @dataclass(frozen=True)
@@ -96,6 +98,10 @@ def _route_data(
             "weather_complete": summary.weather_complete,
             "eligibility_status": summary.eligibility_status,
             "eligibility_reasons": summary.eligibility_reasons,
+            "restricted_sections": [
+                {"type": "LineString", "coordinates": section} for section in candidate.restricted_sections
+            ],
+            "detour": candidate.detour,
         },
     }, summary
 

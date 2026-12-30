@@ -29,6 +29,9 @@ def save(result: dict[str, object], owner: UUID, *, retain_geometry: bool, grid:
     }
     if retain_geometry:
         metadata.update(origin=payload["origin"], destination=payload["destination"])
+    else:
+        for row in payload["routes"]:
+            row["summary"].pop("restricted_sections", None)
     journey = Journey.objects.create(
         id=payload["journey_id"],
         owner=owner,

@@ -1,11 +1,12 @@
 """Synthetic TomTom v1 responses with no provider or database access."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from unittest.mock import patch
 
 import pytest
 
-from evaluation import evaluate
+from evaluation import Weather, evaluate
 from journey_inputs import JourneyInput, Location
 from provider_http import ProviderError
 from routing import Progress
@@ -114,6 +115,96 @@ def test_transport_failures_propagate(status: int) -> None:
         truck_routes(TRIP, "test-key")
     assert exc.value is failure
     get.assert_called_once()
+
+
+def test_detour_uses_truck_mode_and_recalculates_the_entire_journey() -> None:
+    """A replacement must use its own distances, timing and forecast locations."""
+    blocked = [PATH[0], (-86.01, 42.0), (-86.0, 42.0), PATH[-1]]
+    restriction = {"sectionType": "TRAVEL_MODE", "travelMode": "other", "startPointIndex": 1, "endPointIndex": 2}
+    original = _route(blocked, sections=[restriction])
+    bypass = _route(
+        [PATH[0], (-86.0, 42.5), PATH[-1]],
+        sections=[{"sectionType": "TRAVEL_MODE", "travelMode": "truck", "startPointIndex": 0, "endPointIndex": 2}],
+    )
+    with patch("tomtom.get_json", side_effect=[{"routes": [original]}, {"routes": [bypass]}]) as request:
+        routes = truck_routes(TRIP, "test-key")
+    assert request.call_count == 2
+    first, second = request.call_args_list
+    assert first.args == second.args
+    assert dict(second.args[1])["travelMode"] == "truck"
+    box = second.kwargs["body"]["avoidAreas"]["rectangles"][0]
+    assert box["southWestCorner"]["longitude"] < -86.01
+    assert box["northEastCorner"]["longitude"] > -86.0
+    assert [r.route_id for r in routes] == ["A", "B"]
+    assert routes[0].restrictions and not routes[1].restrictions
+    result: dict[str, Any] = evaluate(
+        TRIP,
+        routes,
+        lambda points: {p: Weather(10, 0, 0, p.eta, None, "test") for p in points},
+        "id",
+        TRIP.departure_time,
+    )
+    assert result["recommendation"]["recommended_route_ids"] == ["B"]
+    assert result["routes"][1]["summary"]["arrival_time"] == TRIP.departure_time + timedelta(seconds=12000)
+    assert result["routes"][1]["checkpoints"][4]["latitude"] > 42.4
+    assert result["routes"][0]["summary"]["restricted_sections"][0]["coordinates"] == tuple(blocked[1:3])
+
+
+@pytest.mark.parametrize("start,end", [(0, 1), (2, 3), (1, 1), (-1, 2), (1, 4)])
+def test_avoidance_never_moves_the_endpoints_or_guesses_missing_spans(start: int, end: int) -> None:
+    blocked = [PATH[0], (-86.01, 42.0), (-86.0, 42.0), PATH[-1]]
+    original = _route(
+        blocked,
+        sections=[
+            {"sectionType": "TRAVEL_MODE", "travelMode": "other", "startPointIndex": start, "endPointIndex": end}
+        ],
+    )
+    with patch("tomtom.get_json", return_value={"routes": [original]}) as request:
+        routes = truck_routes(TRIP, "test-key")
+    request.assert_called_once()
+    assert routes[0].restrictions
+
+
+def test_failed_bypass_keeps_restricted_originals() -> None:
+    blocked = [PATH[0], (-86.01, 42.0), (-86.0, 42.0), PATH[-1]]
+    original = _route(
+        blocked,
+        sections=[
+            {"sectionType": "TRAFFIC", "simpleCategory": "ROAD_CLOSURE", "startPointIndex": 1, "endPointIndex": 2}
+        ],
+    )
+    truck = {"sectionType": "TRAVEL_MODE", "travelMode": "truck", "startPointIndex": 0, "endPointIndex": 2}
+    bypass = [PATH[0], (-86.0, 42.5), PATH[-1]]
+    for response in (
+        {"routes": [original]},
+        {"routes": [_route(blocked)]},
+        {"routes": [_route(bypass)]},
+        {"routes": [_route(bypass, sections=[{**truck, "endPointIndex": 1}])]},
+        {"routes": [_route(bypass, sections=[truck, {"sectionType": "TRAFFIC", "simpleCategory": "ROAD_CLOSURE"}])]},
+        {"routes": [_route(PATH, sections=[truck])]},
+        ProviderError(429, "RATE_LIMIT", "Limit"),
+    ):
+        with patch("tomtom.get_json", side_effect=[{"routes": [original]}, response]) as request:
+            routes = truck_routes(TRIP, "test-key")
+        assert request.call_count == 2
+        assert len(routes) == 1 and routes[0].restrictions
+
+
+def test_detour_preserves_existing_usable_routes_with_three_option_limit() -> None:
+    blocked = [PATH[0], (-86.01, 42.0), (-86.0, 42.0), PATH[-1]]
+    original = _route(
+        blocked,
+        sections=[{"sectionType": "TRAVEL_MODE", "travelMode": "other", "startPointIndex": 1, "endPointIndex": 2}],
+    )
+    good = _route([PATH[0], (-86.0, 42.25), PATH[-1]])
+    other = _route([PATH[0], (-86.0, 41.5), PATH[-1]])
+    truck = {"sectionType": "TRAVEL_MODE", "travelMode": "truck", "startPointIndex": 0, "endPointIndex": 2}
+    new = _route([PATH[0], (-86.0, 42.5), PATH[-1]], sections=[truck])
+    with patch("tomtom.get_json", side_effect=[{"routes": [good, original, other]}, {"routes": [good, new, new]}]):
+        routes = truck_routes(TRIP, "test-key")
+    assert [route.route_id for route in routes] == ["A", "B", "C"]
+    assert [route.detour for route in routes] == [False, False, True]
+    assert all(not route.restrictions for route in routes)
 
 
 def test_duplicate_paths_preserve_geometry_and_restriction_reasons() -> None:

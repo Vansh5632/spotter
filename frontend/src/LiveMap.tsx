@@ -87,7 +87,11 @@ export function LiveMap(
             id: layer,
             type: "line",
             source: "routes",
-            filter: ["==", ["geometry-type"], "LineString"],
+            filter: [
+              "all",
+              ["==", ["geometry-type"], "LineString"],
+              ["!", ["has", "restricted"]],
+            ],
             layout: {
               "line-cap": "round",
               "line-join": "round",
@@ -103,6 +107,17 @@ export function LiveMap(
             },
           });
         }
+        map.addLayer({
+          id: "restrictions",
+          type: "line",
+          source: "routes",
+          filter: ["has", "restricted"],
+          paint: {
+            "line-color": "#5b21b6",
+            "line-width": 8,
+            "line-dasharray": [1.2, 0.8],
+          },
+        });
         map.addLayer({
           id: "checkpoints",
           type: "circle",
@@ -134,7 +149,7 @@ export function LiveMap(
             "text-halo-width": 2,
           },
         });
-        const layers = ["segments", "checkpoints"];
+        const layers = ["restrictions", "segments", "checkpoints"];
         map.on("mouseenter", layers, () => {
           map.getCanvas().style.cursor = "pointer";
         });
@@ -214,7 +229,14 @@ export function LiveMap(
             : {}),
         },
       }));
-      return [...lines, ...points];
+      const restrictions = (route.summary.restricted_sections ?? []).map(
+        (geometry) => ({
+          type: "Feature" as const,
+          geometry,
+          properties: { routeId, restricted: true },
+        }),
+      );
+      return [...lines, ...restrictions, ...points];
     });
     (map.getSource("routes") as GeoJSONSource).setData({
       type: "FeatureCollection",

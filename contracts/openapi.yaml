@@ -309,6 +309,11 @@ components:
         weather_complete: { type: boolean }
         eligibility_status: { type: string, enum: [ELIGIBLE, NO_TRAVEL, INCOMPLETE, RESTRICTED] }
         eligibility_reasons: { type: array, items: { type: string } }
+        detour: { type: boolean, description: Returned by the additional truck routing request. }
+        restricted_sections:
+          type: array
+          description: Known restricted road spans for map inspection, separate from weather risk.
+          items: { $ref: "#/components/schemas/LineString" }
     Recommendation:
       type: object
       required: [recommended_route_ids, ranked_route_ids, excluded_routes, status, explanation]

@@ -32,6 +32,9 @@ export function RouteList({
   select: Select;
 }) {
   const { recommendation, routes } = journey;
+  const blocked =
+    routes.length > 0 &&
+    routes.every(({ summary }) => summary.eligibility_status === "RESTRICTED");
   return (
     <section className="results">
       <h2>
@@ -41,9 +44,15 @@ export function RouteList({
         <strong>
           {recommendation.status === "RECOMMENDED"
             ? "Recommended under the assignment model"
-            : "No eligible route"}
+            : blocked
+              ? "No eligible truck route found"
+              : "No eligible route"}
         </strong>
-        <p>{recommendation.explanation}</p>
+        <p>
+          {blocked
+            ? "Every option has a restricted section. Check the marked roads or edit your trip."
+            : recommendation.explanation}
+        </p>
         {journey.snapshot_available !== undefined && (
           <p>
             Routes by{" "}
@@ -74,7 +83,10 @@ export function RouteList({
             onClick={() => select(route)}
           >
             <span className="flex items-center justify-between">
-              <strong>Route {route_id}</strong>
+              <strong>
+                Route {route_id}
+                {summary.detour && " · Detour"}
+              </strong>
               {recommended && (
                 <span className="winner">
                   <CheckCircleIcon weight="fill" size={16} aria-hidden />
@@ -91,7 +103,9 @@ export function RouteList({
             <span className="flex justify-between font-mono text-sm">
               <span>{measurement.format(summary.total_distance_miles)} mi</span>
               <span>{duration(summary.total_duration_seconds)}</span>
-              <span>{summary.average_risk?.toFixed(2) ?? "Unknown"} / 5</span>
+              <span>
+                Weather {summary.average_risk?.toFixed(2) ?? "Unknown"} / 5
+              </span>
             </span>
             <span className="risk-bar" aria-hidden>
               {categories.map(({ label, color, miles }) => (

@@ -43,6 +43,8 @@ curl -fsS http://127.0.0.1:5173/api/v1/health/
 
 Both endpoints should return `{"status":"ok"}`. Open [the planner](http://127.0.0.1:5173/), select Chicago and Detroit from the suggestions, choose a future departure in Chicago time, enter cargo weight and select **Evaluate routes**. The weather service uses Open-Meteo's free noncommercial API. Forecasts are estimates. Truck restrictions depend on provider coverage and the vehicle information available.
 
+When TomTom marks a localized truck restriction or closure, Spotter can make one additional truck routing request around the affected area. Look for **Detour** on the route card and dashed purple lines on restricted roads. If no eligible route is available, check the marked sections and edit the trip. The weather score describes forecast conditions only.
+
 Select **Forecast** on the live map to load wind, rain and snow for the entire corridor. Hour zero is the UTC hour of evaluation. The slider uses the downloaded frames through +48 h. It leaves checkpoint ETAs and recommendations intact.
 
 Open [the development preview](http://127.0.0.1:5173/?preview) to test without routing or forecast calls. With 45,000 lb and 25-mile spacing, B wins and C is excluded. Select C and inspect mile 50 to see the load rule. Enter zero cargo to make C eligible. At 10-mile spacing, additional checkpoints lack weather and no route qualifies.
