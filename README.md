@@ -1,10 +1,10 @@
 # Spotter — Weather-Aware Truck Routing
 
-Spotter uses TomTom truck routes, Open-Meteo hourly forecasts and the MapTiler SDK. The React planner submits trips to Django REST Framework. PostgreSQL stores permitted journey snapshots plus short-lived forecast and route caches. The synthetic example exercises [the algorithm](docs/02-core-algorithm.md#10-worked-end-to-end-synthetic-example).
+Spotter uses TomTom truck routes, Open-Meteo hourly forecasts and the MapTiler SDK. The React planner submits trips to Django REST Framework. PostgreSQL stores thin journey records plus short-lived forecast and route caches. The synthetic example exercises [the algorithm](docs/02-core-algorithm.md#10-worked-end-to-end-synthetic-example).
 
-**Goal** — Help a truck driver compare route alternatives by weather at estimated arrival times, load-aware risk and travel duration. The [assignment](reference/fs-assessment-spotter.pdf) and [project instructions](AGENTS.md) define the scope.
+**Goal** — Help a truck driver compare route alternatives by weather at estimated arrival times, load-aware risk and travel duration. The [assignment requirements](docs/01-requirements.md) and [project instructions](AGENTS.md) define the scope.
 
-**Current status** — Local development checks passed on 30 December 2026. An earlier local release drill verified the isolated production Compose build, backup and restore. The [release guide](docs/release.md) covers the single-EC2 setup, backup, restore, API workflow, limitations and demo outline. Hosted verification and the Loom recording still require an approved target.
+**Current status** — Local development checks passed on 30 December 2026. The [release workflow](.github/workflows/deploy.yml) checks the selected commit on `main` before the operator publishes it over SSH. A local SSH drill verified the first release, an upgrade, a PostgreSQL backup and automatic rollback after a failed frontend check. The [release guide](docs/release.md) covers the planned Ohio `t3.small` host, recovery and demo. Hosted verification and the Loom recording remain pending.
 
 ## Run locally
 
@@ -57,11 +57,11 @@ Select **Forecast** on the live MapTiler map to load wind, rain and snow for the
 
 PostgreSQL keeps three separate lifetimes:
 
-- Full journey snapshots last 15 minutes. They store route geometry only when `RETAIN_ROUTE_GEOMETRY=1`. The default stores derived summaries. The complete journey remains available on the current page. Retrieval uses the originating session. A snapshot is historical.
+- Journey records last 15 minutes. They store derived summaries and the forecast corridor. Route geometry, checkpoints and segments are not stored. The complete journey remains available on the current page only. Refreshing the page requires a new evaluation.
 - Forecast samples expire 15 minutes after retrieval.
-- Normalized TomTom candidates, including route geometry and restricted sections, expire after 10 minutes. This cache is stored even when snapshot geometry retention is off.
+- Normalized TomTom candidates, including route geometry and restricted sections, expire after 10 minutes.
 
-Expired rows are removed on the next evaluation. Set `RETAIN_ROUTE_GEOMETRY=1` only if the terms permit snapshot storage, retrieval and the 15-minute retention period. Provider rights for the short-lived route cache remain an open item in [the decision log](docs/08-decisions-and-references.md).
+Expired rows are removed on the next evaluation. Provider rights for the short-lived route cache remain an open item in [the decision log](docs/08-decisions-and-references.md).
 
 A repeat evaluate with the same origin, destination and departure can skip TomTom. Load and checkpoint spacing still recompute risk. Empty routing results are not cached. Segment payloads carry `vertex_start` and `vertex_end`; the map rebuilds each road slice from the route LineString and the checkpoint endpoints.
 
@@ -86,7 +86,7 @@ docker compose exec -T frontend npm test
 docker compose exec -T frontend npm run build
 ```
 
-On 30 December 2026 these local checks passed: 239 Pytest cases and 13 Vitest cases, plus Django checks, Ruff, mypy, ESLint, Prettier, TypeScript and the Vite build. Direct and proxied health requests returned `{"status":"ok"}`. `POST /api/v1/preview/evaluate/` returned 404. Playwright, Locust and Lighthouse were not rerun after the segment contract change. See the [performance report](docs/performance-results.md).
+On 30 December 2026 these local checks passed: 238 Pytest cases and 12 Vitest cases, plus Django checks, Ruff, mypy, ESLint, Prettier, TypeScript and the Vite build. Direct health requests returned `{"status":"ok"}`. Playwright passed at desktop and mobile sizes with intercepted providers, including refresh after evaluation. Locust and Lighthouse were not rerun after the segment contract change. See the [performance report](docs/performance-results.md).
 
 The backend uses Python 3.12, Django 5.2.20, DRF 3.18.3 and [uv.lock](backend/uv.lock). The frontend uses Node 22, React 19, TypeScript and Vite with [package-lock.json](frontend/package-lock.json). For host development, run `uv sync --locked` in `backend/` and `npm ci` in `frontend/`. Use Compose for database tests. A fresh host checkout needs `npm run generate:types` before editor type checking.
 

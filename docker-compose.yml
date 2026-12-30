@@ -28,6 +28,7 @@ services:
 
   backend:
     <<: *service
+    image: spotter-backend:${SPOTTER_RELEASE:-local}
     build: ./backend
     environment:
       <<: *database
@@ -36,7 +37,6 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?Set the public hostname}
       CSRF_TRUSTED_ORIGINS: https://${DJANGO_ALLOWED_HOSTS}
       TOMTOM_API_KEY: ${TOMTOM_API_KEY:?Set TOMTOM_API_KEY}
-      RETAIN_ROUTE_GEOMETRY: ${RETAIN_ROUTE_GEOMETRY:-0}
     depends_on:
       db:
         condition: service_healthy
@@ -56,6 +56,7 @@ services:
 
   nginx:
     <<: *service
+    image: spotter-nginx:${SPOTTER_RELEASE:-local}
     build:
       context: .
       dockerfile: infrastructure/nginx/Dockerfile

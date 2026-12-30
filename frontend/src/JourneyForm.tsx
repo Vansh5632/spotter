@@ -8,8 +8,8 @@ import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { LocationSearch } from "./LocationSearch";
 import { DeparturePicker } from "./DeparturePicker";
-import { localInput, possibleDepartures } from "./clock";
-import { type Journey, type Place, type Trip } from "./types";
+import { possibleDepartures } from "./clock";
+import { type Place, type Trip } from "./types";
 
 const schema = z.object({
   load_weight_lbs: z
@@ -19,28 +19,18 @@ const schema = z.object({
 });
 
 export function JourneyForm({
-  initial,
   onSubmit,
   onEdit,
   pending,
 }: {
-  initial?: Journey;
   onSubmit: (trip: Trip) => void;
   onEdit: () => void;
   pending: boolean;
 }) {
-  const [origin, setOrigin] = useState<Place | undefined>(initial?.origin);
-  const [destination, setDestination] = useState<Place | undefined>(
-    initial?.destination,
-  );
-  const [local, setLocal] = useState(() =>
-    initial?.origin.timezone
-      ? localInput(initial.departure_time, initial.origin.timezone)
-      : "",
-  );
-  const [choice, setChoice] = useState(
-    initial ? new Date(initial.departure_time).toISOString() : "",
-  );
+  const [origin, setOrigin] = useState<Place>();
+  const [destination, setDestination] = useState<Place>();
+  const [local, setLocal] = useState("");
+  const [choice, setChoice] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const {
     register,
@@ -49,10 +39,7 @@ export function JourneyForm({
   } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: {
-      load_weight_lbs: initial?.load_weight_lbs,
-      checkpoint_interval_miles: String(
-        initial?.checkpoint_interval_miles ?? 25,
-      ) as "10" | "25" | "50",
+      checkpoint_interval_miles: "25",
     },
   });
   const options = possibleDepartures(local, origin?.timezone);

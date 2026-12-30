@@ -2,7 +2,7 @@
 
 ## 1. Approved infrastructure boundary
 
-**One AWS EC2 virtual machine**, Ubuntu LTS, Docker and Docker Compose. All services run on that same host. Based on the design clarification, use one host with three service containers, not three EC2 instances and not a single multi-process Docker image. No separate production frontend server: the Nginx image builds React in a multi-stage build and serves the static production assets.
+**One AWS EC2 virtual machine**, Ubuntu LTS, Docker and Docker Compose. All services run on that same host. Use one host with three service containers, not three EC2 instances and not a single multi-process Docker image. No separate production frontend server: the Nginx image builds React in a multi-stage build and serves the static production assets.
 
 ```mermaid
 flowchart TD
@@ -20,16 +20,20 @@ flowchart TD
     B --> M[MapTiler basemap]
 ```
 
-A single host is an assessment-friendly cost/operational choice, not highly available production infrastructure. PostgreSQL data must survive container recreation. Persistent storage on same EC2 host is not a substitute for an independent backup if production resilience later becomes necessary.
+A single host is an assessment-friendly cost/operational choice, not highly available production infrastructure. PostgreSQL data must survive container recreation. Persistent storage on the same EC2 host is not a substitute for an independent backup.
 
-**Do not add** RDS, load balancer, Kubernetes, multiple compute instances, external frontend host, Redis or a microservice/broker tier initially. GitHub Actions runs CI; it is not another application host.
+**Do not add** RDS, load balancer, Kubernetes, multiple compute instances, external frontend host, Redis or a microservice/broker tier. GitHub Actions runs CI; it is not another application host.
+
+Local development uses [docker-compose.dev.yml](../docker-compose.dev.yml): Vite on `127.0.0.1:5173` proxying `/api` to Django on `127.0.0.1:8000`. Production uses [docker-compose.yml](../docker-compose.yml): only Nginx is published.
 
 ## 2. Monorepo layout
 
 ```text
-weather-aware-truck-routing/
+spotter/
   AGENTS.md
   README.md
+  IMPLEMENTATION_PLAN.md
+  TOMTOM_PREFLIGHT.md
   frontend/
     src/
     public/
@@ -38,16 +42,20 @@ weather-aware-truck-routing/
     package-lock.json
     vite.config.ts
     tsconfig.json
-    .env.example
+    Dockerfile.dev
   backend/
     config/
-    apps/
-    common/
+    journeys/
     tests/
     manage.py
-    requirements.txt
+    pyproject.toml
+    uv.lock
     Dockerfile
-    .env.example
+    Dockerfile.dev
+  contracts/
+    openapi.yaml
+    three-route-input.json
+    three-route.json
   infrastructure/
     nginx/
       Dockerfile
@@ -55,15 +63,8 @@ weather-aware-truck-routing/
     scripts/
       deploy.sh
       backup.sh
+      publish.sh
   docs/
-    01-requirements.md
-    02-core-algorithm.md
-    03-architecture-and-api.md
-    04-frontend-and-design.md
-    05-performance-and-testing.md
-    06-deployment-and-monorepo.md
-    07-implementation-roadmap.md
-    08-decisions-and-references.md
   .github/
     workflows/
       ci.yml
@@ -74,59 +75,62 @@ weather-aware-truck-routing/
   .gitignore
 ```
 
-Single Git repo, independently pinned frontend/backend dependency sets. No Nx/Turborepo required. Maintain root README as actual setup and hosted demo instructions once implemented; retain the planning documents. Local-only or provider-sensitive inputs must not be committed.
+The public GitHub monorepo uses independently pinned frontend and backend dependencies. [Verify Spotter release](../.github/workflows/deploy.yml) calls CI. The operator runs [publish.sh](../infrastructure/scripts/publish.sh) locally to verify the result and send the checked commit over SSH. The host runs [deploy.sh](../infrastructure/scripts/deploy.sh) with its private environment file.
 
 ## 3. Compose services and access
 
 | Service | Responsibility | Interface |
 |---|---|---|
 | nginx | React static assets, SPA fallback, reverse proxy to Django, HTTPS | Public 80/443, redirect HTTP to HTTPS in production |
-| backend | Gunicorn, Django, DRF, provider integration | Internal only (e.g. 8000 on Compose network) |
-| db | PostgreSQL and database cache | Internal only, default 5432; persistent named volume |
+| backend | Gunicorn, Django, DRF, provider integration | Internal only in production; `127.0.0.1:8000` in development |
+| db | PostgreSQL, snapshots, weather/route caches and throttle counters | Internal only; persistent named volume |
 
-Dev Compose may hot-reload React/Django and expose only necessary local ports. Production uses immutable builds. API requests under /api/v1/ must reach Django (not SPA fallback); preserve proper forwarded headers, configure trust, body limits, upstream timeouts. Serve same origin to avoid unnecessary CORS. Use healthchecks, DB readiness before migrations, graceful stop/restart, logs with rotation. Consider static Django admin requirements only if actually used; no public database/admin surface required. Use explicit pinned service image versions and compatible DB migration procedure.
+Development commands:
 
-Illustrative commands (will work only after repository files are created):
 ```sh
-# Development
-docker compose -f docker-compose.dev.yml up --build
-# Production build/start after env/configuration and migration plan
-docker compose up -d --build
+export COMPOSE_FILE=docker-compose.dev.yml
+docker compose up -d --build --wait --wait-timeout 120
 ```
+
+After completing the [host and workstation setup](release.md#single-ec2-release), dispatch the release checks from the repository.
+
+```sh
+gh workflow run deploy.yml --ref main
+```
+
+API requests under `/api/v1/` reach Django. Production is same-origin. Healthchecks wait for database readiness before migrations. Service images are pinned. See [docs/release.md](release.md) for backup, restore and the API workflow.
 
 ## 4. Configuration and secrets
 
-Proposed names; finalize in actual env templates.
-
 | Setting | Use |
 |---|---|
-| DJANGO_SECRET_KEY, DJANGO_DEBUG | Secure unique key; debug disabled in production |
-| DJANGO_ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS | Explicit deployment origin(s) |
-| POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, DB_HOST, DB_PORT | Private connection |
-| TOMTOM_API_KEY | Backend only |
-| OPEN_METEO_API_KEY | Optional authorized commercial/account endpoint if required |
-| VITE_MAPTILER_KEY | Public map key restricted where provider supports domain/origin restrictions |
-| Forecast/routing/cache/timeouts | Explicit validated settings, not hidden constants |
-| Public hostname / TLS | Selected when deploy environment is confirmed |
+| `DJANGO_SECRET_KEY`, `DJANGO_DEBUG` | Secure unique key; debug disabled in production |
+| `DJANGO_ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Explicit deployment origin(s) |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Private connection |
+| `TOMTOM_API_KEY` | Backend only |
+| `VITE_MAPTILER_KEY` | Public map key restricted where the provider supports domain/origin restrictions |
+| `TLS_DIR` | Absolute certificate directory in production |
 
-Commit only templates with placeholders. Do not bake server keys into images/static build or expose them as VITE_* variables. Do not pass credentials in logs or docs. EC2 security group: public required HTTP/HTTPS only; administrative SSH restricted to authorized sources (or a known secure administrative method); no public backend or PostgreSQL ports. Keep OS and images maintained. Enforce HTTPS and correct CSRF/cookie/security settings before exposing the hosted application. Configure request throttling, upstream timeouts, usage/cost limits. Credentials, account limits and DNS/certificate access must be supplied/verified; never invent them.
+Open-Meteo currently uses the free noncommercial endpoint. The backend does not read `OPEN_METEO_API_KEY`.
+
+Commit only templates with placeholders. Do not bake server keys into images or expose them as `VITE_*` variables. EC2 security group: public HTTP/HTTPS only; administrative SSH restricted; no public backend or PostgreSQL ports. Enforce HTTPS and correct CSRF/cookie/security settings before exposing the hosted application. Credentials, account limits and DNS/certificate access must be supplied; never invent them.
 
 ## 5. CI/CD and deployment sequence
 
-1. Commit to a single repo; CI runs lint/typecheck/backend+frontend tests/build/fixture E2E.
-2. Only approved verified branches/releases can deploy. Store deployment credentials in authorized secrets; never expose to untrusted PRs.
-3. Build or pull versioned immutable images for backend and Nginx+React using reproducible dependency locks.
-4. Connect to the single EC2 host by approved deployment mechanism; provision OS/Docker/Compose and restricted network access.
-5. Back up authorized persistent data before migrations; run Django migrations once with DB ready and check exit status.
-6. Start/update Compose stack, ensure service health and public TLS works; test static assets, /api/v1/health/, journey evaluation, persisted retrieval and heatmap on hosted environment.
-7. If update fails, retain logs with secrets redacted, restore prior image/config as appropriate and verify database migration compatibility/backup before rollback. Never blindly delete persistent volumes.
-8. Document manual recovery, volume/backup restore, restart and redeploy instructions. For the assessment, monitor disk, DB/cache growth, CPU/RAM and provider quotas.
+1. Pushes and pull requests run CI. A manual dispatch from `main` repeats CI on the exact release commit.
+2. The operator verifies the successful release run for the exact SHA and sends tracked production files over SSH with host-key verification.
+3. Build the backend and Nginx images sequentially on EC2 and tag them with the commit SHA.
+4. Wait for PostgreSQL and run Django's deployment checks.
+5. On updates, check the backup archive before running migrations. Create the shared throttle table if necessary.
+6. Start the Compose stack, check health and public TLS, then test static assets, `/api/v1/health/`, journey evaluation and heatmap on the hosted environment.
+7. If an update fails, retain redacted logs and restore prior image/config as appropriate. Never blindly delete persistent volumes.
+8. Document recovery, volume restore, restart and redeploy. Monitor disk, DB/cache growth, CPU/RAM and provider quotas.
 
-Use one EC2 compute host only; exact instance type, region, public DNS/TLS and automated vs manually approved deploy steps are not fixed (doc 08). Do not allocate paid resources or change a live environment without authorization. EC2 instance reachability, backup/restore and full compose startup need actual verification.
+Backups can contain session data, location data, unexpired snapshots and unexpired route-cache rows. The selected host is a `t3.small` in Ohio (`us-east-2`). Storage, DNS, TLS and spending approval remain open. Do not allocate paid resources or change a live environment without authorization.
 
 ### Production forecast cache verification
 
-**Pending P7 — QA and DevOps with Integration.** Run this check on the deployed Django service with its PostgreSQL cache. Use a public test location and a fixed UTC forecast window. Keep the coordinates, variables, units and model selection identical. Start with an uncached request and use the configured expiry. The times below assume the provisional 15-minute lifetime.
+**Pending P7.** Run this check on the deployed Django service with its PostgreSQL cache. Use a public test location and a fixed UTC forecast window. Keep the coordinates, variables, units and model selection identical. Start with an uncached request and use the configured 15-minute expiry.
 
 | Check | Expected evidence |
 |---|---|
@@ -140,7 +144,7 @@ Check the live response for issuance metadata. If absent, keep `forecast_issued_
 
 ## 6. Submission deliverables
 
-- GitHub monorepo with code, lockfiles, migration files, explicit setup/env docs, tests, source overview, algorithms and assumptions, deployment and troubleshooting.
-- Hosted HTTPS application URL that the evaluator can open and use without unnecessary signup (still isolate anonymous journey data via session ownership).
-- 5–10 minute Loom walkthrough: demonstrate inputs, three alternatives (when available), an ETA-based weather checkpoint with load adjustment, risk miles and rationale, selecting an excluded route, independent weather slider, missing/no eligible behavior if practical, architecture/test summary and known limitations.
-- Include genuine measured benchmarks and test outcomes; never claim deployed, live or verified before it is true.
+- GitHub monorepo with code, lockfiles, migration files, setup/env docs, tests, source overview, algorithms and assumptions, deployment and troubleshooting.
+- Hosted HTTPS application URL. Still outstanding.
+- 5–10 minute Loom walkthrough. Still outstanding.
+- Genuine measured benchmarks and test outcomes. Local results are in [performance-results.md](performance-results.md).

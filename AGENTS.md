@@ -1,19 +1,23 @@
 # AGENTS.md — Weather-Aware Truck Routing
 
 **Project:** Spotter full-stack developer assessment  
-**Status:** Planning baseline, revision 1 — 2026-12-29. No application or repository implementation has been completed yet.
+**Status:** Implemented locally as of 2026-12-30. Development checks passed on that date. An earlier local release drill verified the isolated production Compose build. Hosted deploy and the Loom recording are still pending.
 
-## Read before implementing
+## Read before changing the repo
 
-1. [README.md](README.md) — scope and document map.
-2. [docs/01-requirements.md](docs/01-requirements.md) — assignment and acceptance criteria.
-3. [docs/02-core-algorithm.md](docs/02-core-algorithm.md) — normative business logic.
-4. [docs/03-architecture-and-api.md](docs/03-architecture-and-api.md) — architecture, data and contracts.
-5. [docs/04-frontend-and-design.md](docs/04-frontend-and-design.md) — original UI direction.
-6. [docs/05-performance-and-testing.md](docs/05-performance-and-testing.md) — optimization and verification.
-7. [docs/06-deployment-and-monorepo.md](docs/06-deployment-and-monorepo.md) — infrastructure and repository.
-8. [docs/07-implementation-roadmap.md](docs/07-implementation-roadmap.md) — suggested work order and deliverables.
-9. [docs/08-decisions-and-references.md](docs/08-decisions-and-references.md) — assumptions, unresolved items and research.
+1. [README.md](README.md) — setup, walkthrough, source map and current docs.
+2. [docs/02-core-algorithm.md](docs/02-core-algorithm.md) — normative business logic.
+3. [contracts/openapi.yaml](contracts/openapi.yaml) — implemented HTTP contract.
+4. [docs/release.md](docs/release.md) — single-host release, API workflow and Loom outline.
+5. [docs/08-decisions-and-references.md](docs/08-decisions-and-references.md) — decisions, open items and limits.
+6. [docs/01-requirements.md](docs/01-requirements.md) — assignment and acceptance criteria.
+7. [docs/03-architecture-and-api.md](docs/03-architecture-and-api.md) — architecture, data and contracts.
+8. [docs/04-frontend-and-design.md](docs/04-frontend-and-design.md) — UI direction.
+9. [docs/05-performance-and-testing.md](docs/05-performance-and-testing.md) — caching, tests and measurements.
+10. [docs/06-deployment-and-monorepo.md](docs/06-deployment-and-monorepo.md) — infrastructure and repository.
+11. [docs/performance-results.md](docs/performance-results.md) — local evidence.
+
+[docs/07-implementation-roadmap.md](docs/07-implementation-roadmap.md) is sequencing history. [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) keeps the phase verification log.
 
 ## Non-negotiable instructions for coding agents
 
@@ -29,9 +33,10 @@
 - Do not commit secrets, credentials, provider responses with licensing restrictions, or sensitive journey data. Follow attribution and storage terms. Clearly disclose model limitations; this is a pre-trip decision-support demonstration, not a safety guarantee.
 - Implement only the assignment and agreed scope. No auth product, fleet management, turn-by-turn navigation, payments or unrelated features.
 - Keep documentation updated when implementation reveals a constraint. Surface open decisions (see doc 08) instead of introducing hidden assumptions. Never claim tests or live integrations passed without evidence.
+- After complete verification of a change, update the affected docs before handoff. Write only observed results, remaining limits and current file or command names. Do not leave README, OpenAPI, release notes or decision records describing the previous behavior.
 
 ## Agent procedure
 
-Before code: inspect repository state; read these docs; verify API entitlements/sample responses early; make a small plan mapping each task to requirements and tests. During code: use focused changes, run relevant tests, record decisions and limitations, preserve existing work. At handoff: report files changed, tests run and their outcomes, unresolved blockers, and the next dependency. The roadmap is a suggested sequencing plan, not permission to change requirements.
+Before code: inspect repository state; read these docs; verify API entitlements/sample responses early; make a small plan mapping each task to requirements and tests. During code: use focused changes, run relevant tests, record decisions and limitations, preserve existing work. After complete verification of the change: update the affected documentation with the observed outcomes. At handoff: report files changed, tests run and their outcomes, unresolved blockers, and the next dependency. The roadmap is completed sequencing history, not permission to change requirements.
 
 **Precedence:** original assignment PDF for explicit requirements > approved algorithm/architecture decisions recorded here > proposed defaults and roadmap. If these conflict, report the conflict and ask for a decision; do not silently reinterpret the PDF.

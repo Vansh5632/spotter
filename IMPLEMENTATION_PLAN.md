@@ -80,7 +80,7 @@ The master prompt's Phase 1 covers the repository and contract work in P0. The o
 
 The repository now contains the application, lockfiles, migrations, tests, Compose files, CI and release scripts. Local verification on 30 December 2026 passed 239 Pytest cases and 13 Vitest cases, plus Django checks, Ruff, mypy, ESLint, Prettier, TypeScript, the Vite build and both health endpoints. Playwright, Locust and Lighthouse were not rerun after the segment contract change. Hosted deploy and the Loom recording remain outstanding.
 
-The [assignment](reference/fs-assessment-spotter.pdf) governs explicit requirements. The [project instructions](AGENTS.md), [algorithm](docs/02-core-algorithm.md) and [decision log](docs/08-decisions-and-references.md) govern approved details. The [roadmap](docs/07-implementation-roadmap.md) records what shipped and what remains. Report conflicts for owner resolution before implementing the affected behavior.
+The [assignment requirements](docs/01-requirements.md) govern explicit requirements. The [project instructions](AGENTS.md), [algorithm](docs/02-core-algorithm.md) and [decision log](docs/08-decisions-and-references.md) govern approved details. The [roadmap](docs/07-implementation-roadmap.md) records what shipped and what remains. Report conflicts for owner resolution before implementing the affected behavior.
 
 ## What the driver should experience
 

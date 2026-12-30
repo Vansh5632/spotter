@@ -62,7 +62,7 @@ frontend/src/
 ```
 
 - React Hook Form/Zod checks form; server validates and computes. Share enum/types via a documented API contract, not independent duplicate risk algorithms.
-- TanStack Query handles geocoding queries, mutation/evaluate result, journey retrieval, heatmap query, aborts/caching/error handling. Configure stale/retry policy for forecast context; no automatic costly reruns.
+- TanStack Query handles geocoding queries, mutation/evaluate result, heatmap query, aborts/caching/error handling. Configure stale/retry policy for forecast context; no automatic costly reruns.
 - UI state: selected route ID, selected checkpoint, forecast hour, selected layer, panel state, viewport. Keep map instance persistent, separate map data updates from state and manage lifecycle/listeners.
 - New origin/destination/departure/interval: invalidate old evaluation and submit new one; load edits require backend reevaluation, can reuse valid route/forecast data. Selection, zoom, slider and layer changes do not recalculate route score.
 - API secrets stay server-side (public restricted map tile key exception).

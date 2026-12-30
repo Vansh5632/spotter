@@ -34,12 +34,6 @@ async function readJourney(response: Response): Promise<Journey> {
   return data;
 }
 
-export async function snapshot(id: string, signal: AbortSignal) {
-  return readJourney(
-    await fetch(`/api/v1/journeys/${encodeURIComponent(id)}/`, { signal }),
-  );
-}
-
 function csrfToken() {
   return document.cookie
     .split("; ")

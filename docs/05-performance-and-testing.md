@@ -6,7 +6,7 @@ Highest potential costs: alternative routing, geocoding as users type, per-check
 
 ### Backend / network
 
-- Location search debounce proposed 300 ms, minimum ~3 chars; abort obsolete UI requests.
+- Location search debounce is 300 ms, minimum 3 characters; abort obsolete UI requests.
 - Request two alternative routes plus primary in one provider request where supported; verify fewer results/restrictions; deduplicate actual route geometries using documented method (not arbitrary duplication).
 - Batch multiple locations/time ranges; deduplicate shared sampled coordinates or documented equivalent provider cells, then match ETA per checkpoint separately. Do not round location indiscriminately across different weather cells. Limit batch size and concurrency by provider contract. Batch count is not equivalent to billing count.
 - Keep valid forecast reuse separate from immutable prior route evaluation. Use provider model/valid time metadata where available; distinguish issuance vs retrieval. Retain expiry and enforce freshness; missing data -> Unknown, no stale forecast imputed as current.
@@ -14,17 +14,17 @@ Highest potential costs: alternative routing, geocoding as users type, per-check
 - Synchronous initial route evaluation with bounded timeouts; heatmap separate. Network calls outside long DB transactions; bulk persist coherent records, add necessary indexes, avoid N+1 queries.
 - Limit request rates and maximum corridor/grid/payload resources; if service can't cover entire journey, disclose instead of silently truncating risk checkpoints. No arbitrary load maximum or unsupported weather estimates.
 
-### Cache baseline (initial defaults subject to provider permissions and testing)
+### Cache baseline
 
-| Data | Proposed TTL / lifecycle |
+| Data | Implemented TTL / lifecycle |
 |---|---|
-| Geocoding | 24 h if provider terms allow |
-| Routing | 10 min, exact relevant inputs incl. departure; respect routing freshness/terms |
-| Forecasts | 15–30 min cache; invalidate when known model changes or validity expires |
-| Heatmap | 15–30 min, same forecast reference/version and corridor |
-| Evaluated journey | Saved snapshot (allowed retention only), not a fresh evaluation |
+| Geocoding | Not cached on the server. The browser keeps a 60-second query cache. |
+| Routing | 10 minutes. Keyed by origin, destination, departure and truck routing parameters. Load and checkpoint spacing are omitted. Empty results are not stored. |
+| Forecasts | 15 minutes after retrieval. Incomplete samples are not stored. |
+| Heatmap | 15 minutes for a complete grid and UTC reference hour. |
+| Evaluated journey | Thin record for 15 minutes: summaries and corridor, without route geometry. |
 
-Use Django/PostgreSQL-backed cache initially. Redis only if measured need is approved. No storage of provider responses beyond applicable terms. TTL is a proposal, not a forecast correctness guarantee.
+Use Django/PostgreSQL-backed cache. Redis is not used. The route cache stores normalized TomTom geometry. Journey snapshots do not. Provider permission for these TTLs remains open in doc 08. A TTL is not a forecast correctness guarantee.
 
 ### Rendering and data volume
 
@@ -35,9 +35,9 @@ Use Django/PostgreSQL-backed cache initially. Redis only if measured need is app
 - Keep canvas/map lifecycle independent from React re-render; cancel stale async work, cache/replace image source, release decoded frames and event listeners; do not animate dozens of weather icons. Respect reduced-motion.
 - Memoize only expensive derived presentation data as needed; test before optimizing.
 
-## 2. Target metrics (goals, not measured)
+## 2. Target metrics
 
-Location search debounce ~300 ms; typical full route evaluation aim <5 s (network/provider dependent), cached journey GET <500 ms, loaded slider update <100 ms, zero new external API calls per slider tick, smooth pan/zoom/animation aiming at 60 FPS on capable desktop. Record hardware/browser, sample route length/checkpoints, cold vs warm cache, p50/p95 latency and deviations. Measure payload sizes, API call accounting, database queries, cache hit rate, rendering/frame rate and memory. Use representative 100/500/1500 mi at 25 mi spacing and 3000 mi at 10 mi spacing; checkpoint count per route 5/21/61/301 respectively (assuming exact distances). Actual provider usage within entitlement limits.
+Location search debounce is 300 ms. Typical full route evaluation aim is <5 s (network/provider dependent), cached journey GET <500 ms, loaded slider update <100 ms, zero new external API calls per slider tick, smooth pan/zoom/animation aiming at 60 FPS on capable desktop. Measured local results, hardware and remaining caveats are in [performance-results.md](performance-results.md). Representative journeys remain 100/500/1500 mi at 25 mi spacing and 3000 mi at 10 mi spacing.
 
 ## 3. Testing design
 
@@ -62,7 +62,7 @@ Use Pytest for unit/integration, mocked HTTP fixtures for normal automated runs;
 - Geocoding valid, invalid, ambiguous, time zone, stale query/cancellation; coordinates in correct lon/lat order.
 - TomTom primary+alternatives, truck mode, progress anchors, actual version field mapping, known restrictions, duplicate/limited alternatives, malformed/empty responses, timeouts, blocked credentials, 429.
 - Open-Meteo multiple locations, actual usage quota and field units, matching valid timestamps, missing/no coverage, unavailable service.
-- Database persistence and FKs, session-scoped retrieval, saved snapshot provenance; no expired cache used as fresh, cache key isolation, immutable prior evaluations and rollback on failure.
+- Database persistence and FKs, session-scoped heatmap access; no expired cache used as fresh, cache key isolation, immutable prior evaluations and rollback on failure.
 - Orchestrator normal, partially available, all blocked, provider failure, no geometry, missing ETA, cancellation and repeated identical requests.
 - Heatmap correct grid coordinate orientation/projection, masks, 49 hourly offsets, absolute intensities/colors, unknown cells; no route rerank.
 
@@ -76,6 +76,6 @@ Use Pytest for unit/integration, mocked HTTP fixtures for normal automated runs;
 
 ## 4. CI and release quality gates
 
-GitHub Actions parallel/independent backend and frontend jobs: lint, typecheck, test with PostgreSQL test service if needed, frontend build, package integration/E2E with fake provider fixtures. No live keys required for regular CI; optional smoke job opt-in with secrets. Run tests before deploy. Do not deploy from untrusted PRs. Document actual test/benchmark outcomes; no placeholder passing claims.
+GitHub Actions uses one Compose job: lint, typecheck, backend and frontend tests, frontend build, and fixture E2E with intercepted providers. Regular CI does not need live keys. Document actual test and benchmark outcomes; no placeholder passing claims.
 
 Before delivery: check all algorithm tests and thresholds, integration contract and account access, responsive UX and map/heatmap, no request-per-slider-tick, no exposed secrets/missing data classified Low, DB restore procedure, healthy deployed app, correct attribution, docs and Loom. Test user-facing errors and safe defaults. Track failures and limitations honestly.

@@ -1,6 +1,6 @@
 # TomTom requirements and feasibility
 
-This is the provider review for [P0 and P2](IMPLEMENTATION_PLAN.md). The [assignment](reference/fs-assessment-spotter.pdf) needs three route options and weather at each estimated checkpoint arrival. The [approved design](docs/03-architecture-and-api.md) adds truck mode, cumulative timing and restriction handling. Live Search and Routing access is verified for the samples below. Usage rights remain open.
+This is the provider review for [P0 and P2](IMPLEMENTATION_PLAN.md). The [assignment](docs/01-requirements.md) needs three route options and weather at each estimated checkpoint arrival. The [approved design](docs/03-architecture-and-api.md) adds truck mode, cumulative timing and restriction handling. Live Search and Routing access is verified for the samples below. Usage rights remain open.
 
 ## Routing version
 
@@ -38,7 +38,7 @@ sectionType=ferry
 sectionType=carTrain
 ```
 
-Preserve both repeated query keys when encoding the request. The two alternatives are additional to the primary route. TomTom can return fewer. Keep distinct available routes, disclose a shortfall and handle zero results. The geometry deduplication criterion remains open.
+Preserve both repeated query keys when encoding the request. The two alternatives are additional to the primary route. TomTom can return fewer. Keep distinct available routes, disclose a shortfall and handle zero results. Duplicate paths are removed by the approved geometry comparison in the decision log.
 
 The input is cargo in pounds. Omit `vehicleWeight`, which describes the vehicle in kilograms. The app lacks gross weight, axle limits and dimensions. State the limits of truck restriction coverage. Cargo affects wind classification in the backend.
 
@@ -64,13 +64,13 @@ For a `TRAVEL_MODE` section with `travelMode=other`, the requested mode is unava
 
 The [curl checks](check-tomtom.sh) returned HTTP 200 for three place searches and three truck trips. Chicago–Detroit and the short Chicago trip each returned three distinct point sequences. All six passed geometry, cumulative timing and endpoint checks. The Golden Gate Bridge trip returned one route. All seven reported truck mode throughout. No sample exercised a closure or a restricted section.
 
-The first Chicago–Detroit route had 4,522 vertices and 49 progress anchors. Using known zones, Python `zoneinfo` converted 08:46:17 Chicago time to 14:46:17 UTC. Adding 15,450 seconds gave 14:03:47 Detroit time, matching TomTom. Coordinate lookup and DST edge cases still need tests.
+The first Chicago–Detroit route had 4,522 vertices and 49 progress anchors. Using known zones, Python `zoneinfo` converted 08:46:17 Chicago time to 14:46:17 UTC. Adding 15,450 seconds gave 14:03:47 Detroit time, matching TomTom. Coordinate lookup and DST cases now have unit tests. Hosted verification remains pending.
 
 ## Localized detours
 
 When TomTom reports an interior restricted section, the adapter can send one additional Calculate Route POST with the original truck settings, departure and endpoints. It uses `avoidAreas.rectangles` around the affected geometry, with a 0.0001° margin and a maximum of ten rectangles. The adapter skips missing or invalid spans, spans touching an endpoint, boxes larger than one degree on either axis and unsupported coordinates. It requires complete truck-mode coverage on the returned detours and rejects closures, duplicates and paths crossing an avoidance area. The display keeps up to three distinct options, prioritizing unrestricted alternatives. Normal timing, weather and eligibility checks apply to every candidate. Failed avoidance keeps the original exclusions. See the [TomTom request format](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route).
 
-A controlled Chicago–Detroit test used a live route and injected a simulated closure at its midpoint in memory. The live avoidance response returned three distinct truck routes, each outside the marked rectangle. The evaluation used synthetic weather. This confirms the request format and bypass behavior for that test, with actual truck restrictions dependent on provider coverage. The API includes restricted sections for display. The default storage policy omits their geometry.
+A controlled Chicago–Detroit test used a live route and injected a simulated closure at its midpoint in memory. The live avoidance response returned three distinct truck routes, each outside the marked rectangle. The evaluation used synthetic weather. This confirms the request format and bypass behavior for that test, with actual truck restrictions dependent on provider coverage. The API includes restricted sections for display. Journey snapshot storage omits their geometry.
 
 ## Evidence required before integration
 

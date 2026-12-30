@@ -10,10 +10,10 @@ const fixture = (file) =>
     readFileSync(new URL("../../contracts/" + file, import.meta.url), "utf8"),
   );
 const { request } = fixture("three-route-input.json");
-const journey = { ...fixture("three-route.json"), snapshot_available: true };
+const journey = fixture("three-route.json");
 const base = "http://127.0.0.1:5173";
 const endpoint = "/api/v1/journeys/";
-const saved = endpoint + journey.journey_id + "/";
+const heatmap = endpoint + journey.journey_id + "/heatmap/";
 const forecast = {
   width: 2,
   height: 2,
@@ -39,7 +39,7 @@ const forecast = {
 };
 
 async function intercept(page) {
-  const calls = { trips: [], snapshots: 0, forecasts: 0, unexpected: [] };
+  const calls = { trips: [], forecasts: 0, unexpected: [] };
   const release = Promise.withResolvers();
   page.on("pageerror", (error) => calls.unexpected.push(error.name));
   await page.route("**/*", async (route) => {
@@ -99,11 +99,7 @@ async function intercept(page) {
       await release.promise;
       return route.fulfill({ status: 201, json: journey });
     }
-    if (path === saved && req.method() === "GET") {
-      calls.snapshots++;
-      return route.fulfill({ json: journey });
-    }
-    if (path === saved + "heatmap/") {
+    if (path === heatmap) {
       calls.forecasts++;
       return route.fulfill({ json: forecast });
     }
@@ -233,10 +229,7 @@ async function testJourney(browser, viewport) {
         token: "fixture",
       },
     ]);
-    assert.equal(
-      new URL(page.url()).searchParams.get("journey_id"),
-      journey.journey_id,
-    );
+    assert.equal(new URL(page.url()).searchParams.has("journey_id"), false);
     assert.equal(await recommended.getAttribute("aria-pressed"), "true");
     await assertLayout(page);
     const timeline = page.locator("#checkpoints");
@@ -270,21 +263,18 @@ async function testJourney(browser, viewport) {
     const map = await checkForecast(page, calls);
     await explanation.waitFor();
     assert.equal(await recommended.getAttribute("aria-pressed"), "false");
-    await page.reload();
-    await page.getByText(/Saved evaluation from/).waitFor();
-    assert.equal(calls.snapshots, 1);
-    assert.equal(calls.trips.length, 1);
-    assert.equal(await recommended.getAttribute("aria-pressed"), "true");
     await button("Edit trip").click();
     await page.getByLabel("Cargo weight").fill("35000");
     await evaluate.click();
     await page.getByText("Routing temporarily unavailable.").waitFor();
     assert.equal(calls.trips.length, 2);
     assert.equal(await recommended.count(), 0);
-    assert.equal(new URL(page.url()).searchParams.has("journey_id"), false);
+    await page.reload();
+    await page.getByRole("button", { name: "Evaluate routes" }).waitFor();
+    assert.equal(await recommended.count(), 0);
     assert.deepEqual(calls.unexpected, []);
     console.log(
-      `${viewport.width}×${viewport.height}: journey, keyboard inspection, comparison, ${map}, retrieval and error checks passed.`,
+      `${viewport.width}×${viewport.height}: journey, keyboard inspection, comparison, ${map}, refresh and error checks passed.`,
     );
   } finally {
     release();

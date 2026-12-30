@@ -97,15 +97,13 @@ class JourneyView(ProviderView):
         identifier = uuid4()
         result = evaluate(journey, routes, cached_forecast, str(identifier), now)
         owner = request.session.setdefault("journey_owner", str(uuid4()))
-        retain = settings.RETAIN_ROUTE_GEOMETRY
-        result["snapshot_available"] = retain
         grid = None
         if routes:
             try:
                 grid = heatmap.corridor([route.path.geometry for route in routes])
             except ValueError:
                 logger.warning("corridor unavailable for this route geometry")
-        storage.save(result, UUID(owner), retain_geometry=retain, grid=grid)
+        storage.save(result, UUID(owner), grid=grid)
         return Response(result, status=201)
 
 
@@ -124,15 +122,3 @@ class HeatmapView(ProviderView):
             return Response({"code": "NOT_FOUND", "message": "This corridor forecast is unavailable."}, status=404)
         reference = journey.created_at.replace(minute=0, second=0, microsecond=0)
         return Response(cached_frames(journey.corridor, reference))
-
-
-class SnapshotView(APIView):
-    """Retrieve an unexpired evaluation only from the originating session."""
-
-    def get(self, request: Request, id: UUID) -> Response:
-        """Use the same response for missing, expired and inaccessible journeys."""
-        owner = request.session.get("journey_owner")
-        result = storage.retrieve(id, UUID(owner)) if owner else None
-        if result is None:
-            return Response({"code": "NOT_FOUND", "message": "This saved journey is unavailable."}, status=404)
-        return Response(result)

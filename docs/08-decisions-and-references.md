@@ -2,7 +2,7 @@
 
 ## 1. Decision log
 
-Sources: `reference/fs-assessment-spotter.pdf` (original assignment) and owner-approved chat planning, 2026-12-29. "Agreed" means accepted in discussion; it does not imply scientifically validated, benchmarked or implemented.
+Sources: `reference/fs-assessment-spotter.pdf` (original assignment) and owner-approved chat planning, 2026-12-29. "Agreed" means accepted in discussion. Implementation status is recorded in the later rows and in the README.
 
 | Decision | Status / rationale |
 |---|---|
@@ -27,12 +27,14 @@ Sources: `reference/fs-assessment-spotter.pdf` (original assignment) and owner-a
 | Django DRF modular monolith, orchestrator, HTTPX, geometry tools | Agreed |
 | React TS Vite Tailwind shadcn, TanStack Query, React Hook Form/Zod, Fetch | Agreed |
 | Original industrial-minimal map-first hybrid dashboard, Phosphor, Meteocons, Manrope and IBM Plex Mono | Agreed; replaces earlier Lucide + Inter suggestion |
-| PostgreSQL-backed cache; batch/parallel within bounds; adaptive heatmap grid; targets and expiry defaults | Agreed initial proposal; validate by measurement/terms |
-| Unit, integration, UI/E2E, performance tests; CI | Agreed testing strategy; not executed |
+| PostgreSQL-backed cache; adaptive heatmap grid; implemented TTLs | Forecast and heatmap samples last 15 minutes. Normalized TomTom routes last 10 minutes. Snapshot lifetime is 15 minutes. Provider permission for these TTLs remains open. |
+| Heatmap hour 0 | Implemented as the UTC hour of evaluation. The slider does not change route recommendation. |
+| Unit, integration, UI/E2E, performance tests; CI | Executed locally. See README, IMPLEMENTATION_PLAN and performance-results. Hosted verification remains pending. |
 | Single EC2 host / Compose / Nginx static frontend, Django and PostgreSQL containers | Agreed; one machine, not a single Docker image |
+| EC2 size and region | Owner selected `t3.small` in Ohio (`us-east-2`). The public repository uses manual release checks from `main` and a separate workstation SSH step. |
 | One monorepo with independent dependencies, root Compose, docs, CI; no Nx/Turborepo | Agreed |
 
-## 2. Must resolve or verify before implementation/use
+## 2. Must resolve or verify before hosted use
 
 Do not hide uncertainty behind code. Use explicit acceptance from owner for a material change; ordinary implementation details can be proposed, tested and recorded without altering the algorithm.
 
@@ -40,16 +42,14 @@ Do not hide uncertainty behind code. Use explicit acceptance from owner for a ma
 |---|---|
 | Provider credentials, account quotas, licensing and public assessment use | Confirm TomTom usage limits, Open-Meteo noncommercial eligibility or approved plan, MapTiler key/domain and cross-provider overlay/attribution. Confirm permitted retention and cache TTL. |
 | Routing response edge cases | Use the tested TomTom Maps v1 fields. Verify closure, restriction, ferry and wait behavior. Preserve permitted sanitized fixtures. HERE requires owner approval. |
-| Geo/time verification | Test the approved lookup on city, address, landmark and checkpoint coordinates, including a zone boundary. Check DST gaps and repeated times, UTC fallback and the Chicago–Detroit arrival. The known-zone conversion passed. Coordinate lookup remains untested. |
+| Geo/time verification | Coordinate lookup, repeated times and skipped times have unit tests. Hosted Chicago–Detroit verification remains pending. |
 | Hourly forecast verification | Test the approved hour boundaries, missing brackets and unit conversion against normalized Open-Meteo responses. |
 | Forecast freshness / coverage | The Chicago and Detroit samples returned 384 hours each without issuance metadata. Check coverage per location. Confirm the provisional 15-minute cache lifetime through the [P7 production check](06-deployment-and-monorepo.md#production-forecast-cache-verification). Record actual model age as unknown when issuance is unavailable. The 48-hour slider does not independently cap journey duration. |
-| Heatmap reference time | Proposed hour 0 = current forecast reference at evaluation, show timestamp/timezone; choose exact UTC hour/base consistently with source availability. Never imply it is departure time unless explicitly anchored to departure by approved change. |
-| Corridor buffer/grid | Choose buffer width and projection method, point budget/spacing adaptive to actual model resolution and API quota, per-layer scale/raster interpolation and missing mask. Initial 200–400 cells is a budget proposal; benchmark. |
-| Route duplication / eligibility | Test the approved geometry normalization against provider samples. Capture restriction notices where supported. Truck dimensions and gross weight are unknown. |
-| Data retention and access | Obtain permitted cache/snapshot retention; ensure anonymous session ownership, access rules and expiry/deletion strategy; don't store raw provider responses indefinitely. |
-| HTTP/UX contracts | Agree validation and schema/OpenAPI with frontend; distinguish unavailable provider from no eligible routes; check ETA-local time rendering. |
-| Performance and deployment | Confirm budgets by profiling, choose EC2 region/instance/storage/DNS/TLS with user, authorize costs and credentials, choose migration/backup/rollback and approval path. |
-| Documentation and demo | Choose reproducible real journey test (not synthetic fixture as live), record actual benchmark/test outcomes, complete hosted URL and Loom. |
+| Corridor buffer/grid | Implemented Web Mercator buffer and adaptive grid are recorded in IMPLEMENTATION_PLAN. Hosted quota and live overlay checks remain pending. |
+| Route duplication / eligibility | Geometry normalization is implemented and tested. Truck dimensions and gross weight remain unknown. |
+| Data retention and access | Journey snapshots store summaries and the forecast corridor only. Route geometry is not stored on those snapshots, and the planner does not reload a saved evaluation. Forecast samples last 15 minutes. The 10-minute route cache still stores normalized TomTom geometry. Obtain permitted cache retention. Anonymous session ownership and expiry are implemented locally. |
+| Performance and deployment | Confirm storage, DNS, TLS, costs and credentials with the owner. Verify the release on EC2, including memory during the frontend build and the production cache check. |
+| Documentation and demo | Local README, OpenAPI, release notes and measurements exist. Complete the hosted URL and Loom. |
 
 ## 3. Known limitations
 
@@ -58,7 +58,7 @@ Do not hide uncertainty behind code. Use explicit acceptance from owner for a ma
 - Truck mode cannot guarantee permission for all roads without vehicle size, GVW and complete restrictions. Do not pass payload as vehicle total mass.
 - Provider forecasts use time and spatial grid resolution; do not imply real-time radar, sub-hour weather truth or precise dynamic vehicle behavior. Heatmap uses the same source but different sampling/time visualization.
 - No Travel vs Unknown must remain distinct, and both can disqualify recommendation. Historic snapshot is not a refreshed forecast.
-- Single EC2 has single-host availability and capacity limits; backup/restore and security must be verified. No code, service credentials, real API calls, benchmarks or cloud deployment completed during planning.
+- Single EC2 has single-host availability and capacity limits. Local backup/restore was drilled. Hosted security, production cache expiry and public deployment remain unverified.
 
 ## 4. Reference links used during research
 

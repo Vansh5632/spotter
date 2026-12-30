@@ -40,11 +40,10 @@ def reset_throttles() -> None:
     cache.clear()
 
 
-@pytest.mark.parametrize("retain", [True, False])
-def test_session_snapshot(client: Client, retain: bool) -> None:
-    """A different browser cannot retrieve the same evaluation by guessing its ID."""
+@override_settings(TOMTOM_API_KEY="test")
+def test_thin_snapshot_storage(client: Client) -> None:
+    """Persist summaries for heatmap ownership without storing route geometry."""
     with (
-        override_settings(RETAIN_ROUTE_GEOMETRY=retain, TOMTOM_API_KEY="test"),
         patch("django.utils.timezone.now", return_value=NOW),
         patch(
             "tomtom.truck_routes",
@@ -58,23 +57,14 @@ def test_session_snapshot(client: Client, retain: bool) -> None:
         response = client.post(URL, REQUEST, content_type="application/json")
         assert response.status_code == 201
         result = response.json()
-        assert result["snapshot_available"] == retain
         assert result["recommendation"]["recommended_route_ids"] == ["B"]
         assert result["routes"][0]["summary"]["restricted_sections"]
         assert result["routes"][1]["summary"]["detour"]
-        path = URL + result["journey_id"] + "/"
-        assert Client().get(path).status_code == 404
-        saved = client.get(path)
-        if retain:
-            assert saved.json() == result
-        else:
-            assert saved.status_code == 404
-            assert not Route.objects.exclude(geometry=None).exists()
-            assert "restricted_sections" not in Route.objects.get(route_id="A").summary
-            assert "origin" not in Journey.objects.get().metadata
+        assert client.get(URL + result["journey_id"] + "/").status_code == 404
+        assert not Route.objects.exclude(geometry=None).exists()
+        assert "restricted_sections" not in Route.objects.get(route_id="A").summary
+        assert "origin" not in Journey.objects.get().metadata
         weather.assert_called_once()
-        with patch("django.utils.timezone.now", return_value=NOW + timedelta(minutes=15)):
-            assert client.get(path).status_code == 404
 
 
 @override_settings(TOMTOM_API_KEY="test")
@@ -111,9 +101,9 @@ def test_oversized_body_rejected_before_routing(client: Client) -> None:
     routes.assert_not_called()
 
 
-@override_settings(RETAIN_ROUTE_GEOMETRY=False, TOMTOM_API_KEY="test")
+@override_settings(TOMTOM_API_KEY="test")
 def test_forecast_is_session_scoped_and_independent(client: Client) -> None:
-    """Only the original browser can load the grid, even without a retained route."""
+    """Only the original browser can load the grid for a stored journey."""
     with (
         patch("django.utils.timezone.now", return_value=NOW + timedelta(minutes=23)) as clock,
         patch(

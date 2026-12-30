@@ -88,17 +88,17 @@ The implemented schema is [contracts/openapi.yaml](../contracts/openapi.yaml).
 
 ## 6. PostgreSQL persistence
 
-Implemented schema: journeys -> routes (1:N), routes -> checkpoints and segments (1:N each), journey -> recommendation snapshot. Weather, risk, summaries and optional geometry use JSON fields. Foreign keys, ordered sequences, session ownership and unique constraints are in [backend/journeys/models.py](../backend/journeys/models.py). PostGIS is not used.
+Implemented schema: journeys -> routes (1:N), routes -> checkpoints and segments (1:N each), journey -> recommendation snapshot. Weather, risk and summaries use JSON fields. Route geometry is not stored on journey snapshots. Checkpoint and segment tables remain in the schema and are unused by the current save path. Foreign keys, ordered sequences, session ownership and unique constraints are in [backend/journeys/models.py](../backend/journeys/models.py). PostGIS is not used.
 
 Three caches and one snapshot lifetime:
 
 | Store | Contents | Lifetime |
 |---|---|---|
-| Journey snapshot | Evaluation owned by the originating session. Geometry only if `RETAIN_ROUTE_GEOMETRY=1`. | 15 minutes |
+| Journey snapshot | Evaluation owned by the originating session. Derived summaries and corridor only; no route geometry. | 15 minutes |
 | `WeatherSample` | Normalized forecast or complete heatmap frames | 15 minutes |
 | `RouteSample` | Normalized TomTom candidates, including geometry and restricted sections | 10 minutes |
 
-`RouteSample` is independent of `RETAIN_ROUTE_GEOMETRY`. It is keyed by origin, destination, departure and the truck routing parameters. Load and checkpoint spacing stay out of that key. Empty or failed routing responses are not stored. Expired journey, weather and route rows are removed on the next evaluation.
+`RouteSample` is independent of journey snapshot storage. It is keyed by origin, destination, departure and the truck routing parameters. Load and checkpoint spacing stay out of that key. Empty or failed routing responses are not stored. Expired journey, weather and route rows are removed on the next evaluation.
 
 Network requests run outside the save transaction. Anonymous access is limited to the originating session. There is no product authentication.
 
@@ -108,7 +108,6 @@ Network requests run outside the save transaction. Anonymous access is limited t
 |---|---|---|
 | GET | `/api/v1/locations/search/?q=...` | Resolved places with coordinates and timezone |
 | POST | `/api/v1/journeys/` | Validate and evaluate a journey; return ID, routes, summaries, recommendation and warnings |
-| GET | `/api/v1/journeys/{id}/` | Retrieve an authorized stored snapshot |
 | GET | `/api/v1/journeys/{id}/heatmap/` | Independent corridor geometry and 49 forecast frames |
 | GET | `/api/v1/health/` | PostgreSQL readiness |
 

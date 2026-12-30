@@ -135,7 +135,6 @@ def _benchmark(miles: int, spacing: int) -> None:
             assert all(len(route["checkpoints"]) == miles // spacing + 1 for route in warm["routes"])
             assert cold["routes"] == warm["routes"]
             path = URL + warm["journey_id"] + "/"
-            assert _measure(samples, "snapshot", partial(client.get, path), 200) == warm
             overlay = _measure(samples, "heatmap_cold", partial(client.get, path + "heatmap/"), 200)
             frame_calls = weather.call_count - calls
             assert frame_calls > 0
@@ -164,7 +163,7 @@ def main() -> None:
         if connection.settings_dict["NAME"] != database:
             raise RuntimeError("Benchmark requires a dedicated test database.")
         with (
-            override_settings(RETAIN_ROUTE_GEOMETRY=True, TOMTOM_API_KEY="synthetic"),
+            override_settings(TOMTOM_API_KEY="synthetic"),
             patch("django.utils.timezone.now", return_value=NOW),
             patch("open_meteo._now", return_value=NOW),
             patch("rest_framework.throttling.ScopedRateThrottle.allow_request", return_value=True),

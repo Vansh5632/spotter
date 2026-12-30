@@ -83,7 +83,6 @@ test("selects search results, requires a repeated time choice and sends CSRF-pro
           ...example,
           origin: chicago,
           destination: detroit,
-          snapshot_available: true,
         },
         { status: 201 },
       ),
@@ -133,28 +132,12 @@ test("selects search results, requires a repeated time choice and sends CSRF-pro
     load_weight_lbs: 0,
     checkpoint_interval_miles: 25,
   });
-  expect(location.search).toBe("?journey_id=" + example.journey_id);
+  expect(location.search).toBe("");
   fireEvent.click(screen.getByRole("button", { name: "Edit trip" }));
   fireEvent.change(screen.getByLabelText("Origin"), {
     target: { value: "Ch" },
   });
   expect(screen.queryByText("Recommended")).toBeNull();
-  expect(location.search).toBe("");
-});
-
-test("reloads a saved evaluation without another POST", async () => {
-  history.replaceState(null, "", "/?journey_id=" + example.journey_id);
-  fetch.mockResolvedValueOnce(Response.json(example));
-  renderPlanner();
-  await screen.findByText(/Saved evaluation from/);
-  expect(fetch).toHaveBeenCalledTimes(1);
-  expect(fetch.mock.calls[0]![0]).toBe(
-    "/api/v1/journeys/" + example.journey_id + "/",
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Edit trip" }));
-  expect(screen.getByLabelText(/Departure/).textContent).toBe(
-    "1 Jan 2027 · 08:00",
-  );
 });
 
 async function submitLiveTrip(
@@ -208,7 +191,6 @@ test("distinguishes truck access from a low weather score when no route qualifie
         ...example,
         origin: chicago,
         destination: detroit,
-        snapshot_available: true,
         routes: [
           {
             ...route,
@@ -246,7 +228,6 @@ test("keeps the recommendation when inspecting C and clears stale results", asyn
         ...example,
         origin: chicago,
         destination: detroit,
-        snapshot_available: true,
       },
       { status: 201 },
     ),

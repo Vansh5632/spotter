@@ -55,18 +55,16 @@ export function RouteList({
             ? "Every option has a restricted section. Check the marked roads or edit your trip."
             : recommendation.explanation}
         </p>
-        {journey.snapshot_available !== undefined && (
-          <p>
-            Routes by{" "}
-            <a className="underline" href="https://www.tomtom.com/">
-              TomTom
-            </a>
-            {" · "}Weather by{" "}
-            <a className="underline" href="https://open-meteo.com/">
-              Open-Meteo
-            </a>
-          </p>
-        )}
+        <p>
+          Routes by{" "}
+          <a className="underline" href="https://www.tomtom.com/">
+            TomTom
+          </a>
+          {" · "}Weather by{" "}
+          <a className="underline" href="https://open-meteo.com/">
+            Open-Meteo
+          </a>
+        </p>
         {journey.warnings.map((warning) => (
           <p key={warning}>{warning}</p>
         ))}

@@ -4,7 +4,7 @@ Measured on 30 December 2026 on Linux x86-64 with an Intel Core i7-14700HX, Post
 
 ## API benchmark
 
-From the repository root, run `docker compose -f docker-compose.dev.yml exec -T backend python -m tests.benchmark`. The script creates a separate test database with synthetic snapshot retention enabled. It runs 20 serial trials for each journey, replacing only upstream HTTP responses. Times include SQL capture, evaluation and serialization. Cold trials clear the test weather and route caches. Warm trials repeat the inputs, then read the snapshot and load the overlay twice.
+From the repository root, run `docker compose -f docker-compose.dev.yml exec -T backend python -m tests.benchmark`. The script creates a separate test database. It runs 20 serial trials for each journey, replacing only upstream HTTP responses. Times include SQL capture, evaluation and serialization. Cold trials clear the test weather and route caches. Warm trials repeat the inputs, then load the overlay twice. The snapshot column below is from the earlier run that still measured `GET /api/v1/journeys/{id}/`. That endpoint is no longer implemented.
 
 Values are median and nearest-rank p95 in milliseconds. Sizes are uncompressed bytes. Each journey contains three alternatives. Segment payloads now store vertex indices instead of a second copy of the road coordinates.
 
@@ -32,7 +32,7 @@ Healthy connects stayed well under 3 s. The 3 s connect timeout was left unchang
 
 ## Browser and live providers
 
-Playwright passed at 1440 × 900 and 390 × 844 with intercepted providers and a tile-free SDK style. It covered keyboard selection, route comparison, 0/24/48 hours, missing snow, snapshot reload and error recovery. The same map retained its viewport and the forecast loaded once. That Playwright run was not repeated after the segment contract change. A later local check evaluated the synthetic preview and a live Chicago–Detroit trip in the browser; the diagram fallback drew reconstructed segment polylines. The Cursor browser used for that check fell back from the MapTiler basemap.
+Playwright passed at 1440 × 900 and 390 × 844 with intercepted providers and a tile-free SDK style. It covered keyboard selection, route comparison, 0/24/48 hours, missing snow, snapshot reload and error recovery. The same map retained its viewport and the forecast loaded once. That Playwright run was not repeated after the segment contract change. Snapshot reload is no longer part of the planner. A later local check evaluated a live Chicago–Detroit trip in the browser; the diagram fallback drew reconstructed segment polylines. The Cursor browser used for that check fell back from the MapTiler basemap.
 
 For a 42 × 18 synthetic raster with 306 active cells, 48 consecutive updates took 32/35 ms desktop and 32/34 ms mobile at p50/p95. The probe waited for two animation frames per change. The browser scheduled about 62 frames per second. Main-page JS heap went from 14.41 to 20.86 MB desktop and 15.93 to 18.24 MB mobile. These snapshots exclude GPU memory and workers.
 
