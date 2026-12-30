@@ -4,6 +4,8 @@ Spotter uses TomTom truck routes, Open-Meteo hourly forecasts and the MapTiler S
 
 **Goal** — Help a truck driver compare route alternatives by weather at estimated arrival times, load-aware risk and travel duration. The [assignment](reference/fs-assessment-spotter.pdf) and [project instructions](AGENTS.md) define the scope.
 
+**Current status** — The development stack and the isolated production build have passed local verification. The [release guide](docs/release.md) covers the single-EC2 setup, backup, restore, API workflow, limitations and demo outline. Hosted verification requires an approved target.
+
 ## Run locally
 
 Install Docker with Compose v2 and Python 3 for the one-time secret setup. Run the commands from the repository root. If `.env` already contains populated `DJANGO_SECRET_KEY` and `POSTGRES_PASSWORD` settings, skip the setup block. Otherwise, generate only missing values. Keep the same database password for the lifetime of the local volume.
@@ -74,7 +76,7 @@ Run `npm ci`, `npx playwright install chromium` and `npm run test:e2e` from `fro
 
 ## Contracts and project documents
 
-The [OpenAPI 3.1 contract](contracts/openapi.yaml) defines the request and response shapes. Vite generates TypeScript declarations before development, type checking and building. Django evaluates the [synthetic inputs](contracts/three-route-input.json) and Python tests compare its results with the [expected response](contracts/three-route.json). The checkpoint weather is from the worked example. The live hourly matching policy is a separate decision.
+The [OpenAPI 3.1 contract](contracts/openapi.yaml) defines the request and response shapes. Vite generates TypeScript declarations before development, type checking and building. Django evaluates the [synthetic inputs](contracts/three-route-input.json) and Python tests compare its results with the [expected response](contracts/three-route.json). Live precipitation uses the hour ending at or immediately after the ETA. Wind interpolates between adjacent valid readings.
 
 See the [implementation checklist](IMPLEMENTATION_PLAN.md) and [TomTom preflight report](TOMTOM_PREFLIGHT.md) for current status.
 

@@ -1,0 +1,83 @@
+name: spotter-production
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-database: &database
+  POSTGRES_DB: ${POSTGRES_DB:-spotter}
+  POSTGRES_USER: ${POSTGRES_USER:-spotter}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+
+services:
+  db:
+    <<: *service
+    image: postgres:17@sha256:3b0cda93be7c8dba2ed484d19393d93845dc3dafb88973e248ba8e6d99d784e1
+    environment: *database
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    <<: *service
+    build: ./backend
+    environment:
+      <<: *database
+      DJANGO_PRODUCTION: "1"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?Set the public hostname}
+      CSRF_TRUSTED_ORIGINS: https://${DJANGO_ALLOWED_HOSTS}
+      TOMTOM_API_KEY: ${TOMTOM_API_KEY:?Set TOMTOM_API_KEY}
+      RETAIN_ROUTE_GEOMETRY: ${RETAIN_ROUTE_GEOMETRY:-0}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os,http.client; c=http.client.HTTPConnection("127.0.0.1",8000,timeout=3);
+          c.request("GET","/api/v1/health/",headers={"Host":os.environ["DJANGO_ALLOWED_HOSTS"],"X-Forwarded-Proto":"https"});
+          raise SystemExit(c.getresponse().status != 200)
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  nginx:
+    <<: *service
+    build:
+      context: .
+      dockerfile: infrastructure/nginx/Dockerfile
+      args:
+        VITE_MAPTILER_KEY: ${VITE_MAPTILER_KEY:?Set the public MapTiler key}
+    environment:
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      NGINX_ENVSUBST_FILTER: ^DJANGO_ALLOWED_HOSTS$
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+    ports:
+      - "${HTTP_BIND:-80}:80"
+      - "${HTTPS_BIND:-443}:443"
+    volumes:
+      - "${TLS_DIR:?Set the certificate directory}:/tls:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --no-check-certificate --header=\"Host: $$DJANGO_ALLOWED_HOSTS\" -O /dev/null https://127.0.0.1/api/v1/health/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  pgdata:

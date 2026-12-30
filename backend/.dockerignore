@@ -2,3 +2,12 @@
 !pyproject.toml
 !uv.lock
 !Dockerfile.dev
+!Dockerfile
+!*.py
+preview.py
+!config/
+!config/*.py
+!journeys/
+!journeys/*.py
+!journeys/migrations/
+!journeys/migrations/*.py

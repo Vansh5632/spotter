@@ -63,6 +63,19 @@ The master prompt's Phase 1 covers the repository and contract work in P0. The o
 
 **Skills** — Code Review Excellence guided the review. Systematic Debugging and Verification Before Completion guided regression reproduction and reruns. Django Security guided request and session checks. Web Design Guidelines guided keyboard and responsive review. Playwright, Lighthouse and dependency audits covered the unavailable `webapp-testing`, `impeccable` and `insecure-defaults` skills. Next phase prepares the single-host release.
 
+## Phase 6 — Single-host release preparation
+
+- [x] Build production images, configure secure same-origin access and run migrations, health checks and shared throttling.
+- [x] Verify an isolated local release, database recreation and backup restoration.
+- [x] Document deployment, API use, limitations and the walkthrough in the [release guide](docs/release.md).
+- [ ] Confirm rights and obtain authorization for EC2, DNS and TLS. Verify the hosted journey, provider usage and [production cache](docs/06-deployment-and-monorepo.md#production-forecast-cache-verification).
+
+**Changes** — `docker-compose.yml`, `backend/Dockerfile`, production Django settings, Nginx configuration, deployment and backup scripts, environment template and provider credits. The production network publishes only Nginx. Gunicorn runs as a nonroot user. The release uses host-only HSTS and PostgreSQL for the shared rate counters.
+
+**Verification** — Compose built and started all three services on loopback. TLS, redirect, static assets, gzip, CSRF, invalid host, payload limits, shared heatmap throttling, health and preview exclusion passed. A synthetic session survived database recreation and was restored into a separate database. The release script ran again with no pending migrations. The final run passed 232 backend tests, 11 frontend tests, lint, formatting, type checks and the build. Playwright exercised desktop and mobile against both builds with intercepted providers. One dev mobile run used the diagram. A separate run rendered the geographic overlay at both sizes. Django's deployment check reported W005 and W021 for the host-only HSTS policy. Python runtime and npm scans reported zero known vulnerabilities.
+
+**Skills** — Django Security guided secure proxy and cookie settings. Verification Before Completion guided the local release, restart, recovery and browser checks. Public deployment, cache expiry on the host and the recording await an approved target.
+
 ## Original starting point
 
 The working folder contains the original assessment, project instructions, README, eight planning documents and [TomTom feasibility checks](TOMTOM_PREFLIGHT.md). There is no Git history, application code, dependency lockfile, database schema, application test suite, deployment configuration or CI workflow. P0 has started with provider checks. Owners are roles for assignment, and one developer can cover multiple roles.
