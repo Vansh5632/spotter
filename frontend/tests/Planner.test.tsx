@@ -35,11 +35,23 @@ function renderPlanner() {
   );
 }
 
+// jsdom lacks the browser dialog methods. Playwright exercises native focus and Escape.
+function mockDialog() {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
+}
+
 afterEach(() => {
   cleanup();
   fetch.mockReset();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   document.cookie = "csrftoken=; Max-Age=0";
   window.history.replaceState(null, "", "/");
 });
@@ -56,6 +68,8 @@ test("converts origin time to UTC and identifies both DST edge cases", () => {
 });
 
 test("selects search results, requires a repeated time choice and sends CSRF-protected UTC", async () => {
+  mockDialog();
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2030-10-31T13:00:00Z"));
   fetch
     .mockResolvedValueOnce(Response.json([chicago]))
     .mockResolvedValueOnce(Response.json([detroit]))
@@ -83,18 +97,25 @@ test("selects search results, requires a repeated time choice and sends CSRF-pro
     target: { value: "Detroit" },
   });
   fireEvent.click(await screen.findByRole("button", { name: /Detroit, MI/ }));
-  fireEvent.change(screen.getByLabelText(/Departure/), {
-    target: { value: "2030-11-03T01:30" },
-  });
   fireEvent.change(screen.getByLabelText("Cargo weight"), {
     target: { value: "0" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Evaluate routes" }));
-  expect((await screen.findByRole("alert")).textContent).toContain(
-    "occurrence",
+  fireEvent.click(screen.getByLabelText(/Departure/));
+  fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Sunday, 3 November 2030" }),
   );
+  fireEvent.change(screen.getByLabelText("Hour"), { target: { value: "01" } });
+  fireEvent.change(screen.getByLabelText("Minute"), {
+    target: { value: "30" },
+  });
+  expect(
+    screen.getByRole<HTMLButtonElement>("button", { name: "Set departure" })
+      .disabled,
+  ).toBe(true);
   expect(fetch).toHaveBeenCalledTimes(2);
   fireEvent.click(screen.getByRole("radio", { name: "GMT-06:00" }));
+  fireEvent.click(screen.getByRole("button", { name: "Set departure" }));
   fireEvent.click(screen.getByRole("button", { name: "Evaluate routes" }));
   await screen.findByText("Recommended");
   expect(fetch.mock.calls.map(([url]) => url)).toEqual([
@@ -131,8 +152,8 @@ test("reloads a saved evaluation without another POST", async () => {
     "/api/v1/journeys/" + example.journey_id + "/",
   );
   fireEvent.click(screen.getByRole("button", { name: "Edit trip" }));
-  expect(screen.getByLabelText<HTMLInputElement>(/Departure/).value).toBe(
-    "2027-01-01T08:00",
+  expect(screen.getByLabelText(/Departure/).textContent).toBe(
+    "1 Jan 2027 · 08:00",
   );
 });
 

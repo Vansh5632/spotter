@@ -10,6 +10,7 @@ import { CalendarDotsIcon } from "@phosphor-icons/react/CalendarDots";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { LocationSearch } from "./LocationSearch";
+import { DeparturePicker } from "./DeparturePicker";
 import { localInput, possibleDepartures } from "./clock";
 import { localTime, type Journey, type Place, type Trip } from "./types";
 
@@ -193,42 +194,17 @@ export function JourneyForm({
                 edit();
               }}
             />
-            <label>
-              Departure <small>{origin?.timezone ?? "Origin time"}</small>
-              <span>
-                <CalendarDotsIcon size={18} aria-hidden />
-                <Input
-                  type="datetime-local"
-                  name="departure_time"
-                  value={local}
-                  aria-invalid={!!timeError}
-                  aria-describedby={timeError ? "time-error" : undefined}
-                  onChange={(event) => {
-                    setLocal(event.target.value);
-                    setChoice("");
-                  }}
-                />
-              </span>
-            </label>
-            {options.length > 1 && (
-              <fieldset className="offset-choice">
-                <legend>
-                  Clocks change at this time. Choose a UTC offset.
-                </legend>
-                {options.map(({ value, label }) => (
-                  <label key={value}>
-                    <input
-                      type="radio"
-                      name="offset"
-                      value={value}
-                      checked={value === choice}
-                      onChange={() => setChoice(value)}
-                    />
-                    {label}
-                  </label>
-                ))}
-              </fieldset>
-            )}
+            <DeparturePicker
+              zone={origin?.timezone}
+              local={local}
+              choice={choice}
+              error={timeError}
+              onConfirm={(value, offset) => {
+                setLocal(value);
+                setChoice(offset);
+                edit();
+              }}
+            />
             {timeError && (
               <p role="alert" id="time-error">
                 {timeError}

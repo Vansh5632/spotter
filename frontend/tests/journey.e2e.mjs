@@ -201,7 +201,23 @@ async function testJourney(browser, viewport) {
     await page.keyboard.press("Enter");
     await page.getByLabel("Destination", { exact: true }).fill("Destination");
     await button(request.destination.name).click();
-    await page.getByLabel(/Departure/).fill("2027-01-01T08:00");
+    const departure = button(/^Departure /);
+    await departure.click();
+    await page.getByRole("dialog").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.ok(await departure.evaluate((node) => node.matches(":focus")));
+    await departure.press("Enter");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(
+      await button("Friday, 1 January 2027").getAttribute("aria-pressed"),
+      "true",
+    );
+    await page.getByLabel("Hour", { exact: true }).fill("08");
+    await page.getByLabel("Minute", { exact: true }).fill("00");
+    await button("Set departure").click();
     await page.getByLabel("Cargo weight").fill("45000");
     await evaluate.click();
     await page.getByText(/Checking weather at each checkpoint/).waitFor();
