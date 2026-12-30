@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react/CaretDown";
+import { CaretLeftIcon } from "@phosphor-icons/react/CaretLeft";
+import { CaretRightIcon } from "@phosphor-icons/react/CaretRight";
 import { CheckCircleIcon } from "@phosphor-icons/react/CheckCircle";
 import { WarningOctagonIcon } from "@phosphor-icons/react/WarningOctagon";
 import { XIcon } from "@phosphor-icons/react/X";
@@ -217,6 +219,109 @@ function PointDetails({
   );
 }
 
+function Timeline({
+  route,
+  checkpoint,
+  select,
+}: {
+  route: Route;
+  checkpoint: Checkpoint | undefined;
+  select: Select;
+}) {
+  const list = useRef<HTMLOListElement>(null);
+  const [edges, setEdges] = useState({ previous: false, next: false });
+
+  function updateEdges() {
+    const row = list.current!;
+    const previous = row.scrollLeft > 1;
+    const next = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+    setEdges((old) =>
+      old.previous === previous && old.next === next ? old : { previous, next },
+    );
+  }
+
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const row = list.current!;
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!checkpoint) return;
+    const row = list.current!;
+    const active = row.querySelector<HTMLButtonElement>(
+      '[aria-pressed="true"]',
+    );
+    if (active) {
+      const start = active.offsetLeft;
+      const end = start + active.offsetWidth;
+      if (start < row.scrollLeft || end > row.scrollLeft + row.clientWidth)
+        row.scrollLeft = start - 3;
+    }
+  }, [checkpoint]);
+
+  function move(direction: number) {
+    const row = list.current!;
+    row.scrollBy({ left: direction * row.clientWidth });
+  }
+
+  return (
+    <div className="timeline">
+      <div className="timeline-heading">
+        <h3>Route {route.route_id} checkpoints</h3>
+        {(edges.previous || edges.next) && (
+          <div className="timeline-controls">
+            <Button
+              variant="outline"
+              aria-controls="checkpoints"
+              aria-label="Previous checkpoints"
+              disabled={!edges.previous}
+              onClick={() => move(-1)}
+            >
+              <CaretLeftIcon size={17} aria-hidden />
+            </Button>
+            <Button
+              variant="outline"
+              aria-controls="checkpoints"
+              aria-label="Next checkpoints"
+              disabled={!edges.next}
+              onClick={() => move(1)}
+            >
+              <CaretRightIcon size={17} aria-hidden />
+            </Button>
+          </div>
+        )}
+      </div>
+      <ol
+        id="checkpoints"
+        ref={list}
+        data-previous={edges.previous}
+        data-next={edges.next}
+        onScroll={updateEdges}
+      >
+        {route.checkpoints.map((point) => (
+          <li key={point.id}>
+            <button
+              type="button"
+              onClick={() => select(route, point)}
+              aria-pressed={checkpoint?.id === point.id}
+            >
+              <span>
+                <i style={{ background: risks[point.risk.final_risk].color }} />
+                {measurement.format(point.distance_from_origin_miles)} mi
+              </span>
+              <small>{localTime(point.eta, point.timezone)}</small>
+              {risks[point.risk.final_risk].label}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export function Analysis({
   journey,
   route,
@@ -245,7 +350,7 @@ export function Analysis({
           className={expanded ? "rotate-180" : ""}
         />
       </Button>
-      <div id="comparison" hidden={!expanded} className="overflow-x-auto">
+      <div id="comparison" hidden={!expanded}>
         <table>
           <caption>Distance by risk level in miles</caption>
           <thead>
@@ -272,29 +377,12 @@ export function Analysis({
           </tbody>
         </table>
       </div>
-      <div className="timeline">
-        <h3>Route {route.route_id} checkpoints</h3>
-        <ol>
-          {route.checkpoints.map((point) => (
-            <li key={point.id}>
-              <button
-                type="button"
-                onClick={() => select(route, point)}
-                aria-pressed={checkpoint?.id === point.id}
-              >
-                <span>
-                  <i
-                    style={{ background: risks[point.risk.final_risk].color }}
-                  />
-                  {measurement.format(point.distance_from_origin_miles)} mi
-                </span>
-                <small>{localTime(point.eta, point.timezone)}</small>
-                {risks[point.risk.final_risk].label}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <Timeline
+        key={route.route_id}
+        route={route}
+        checkpoint={checkpoint}
+        select={select}
+      />
       {checkpoint && (
         <PointDetails
           point={checkpoint}

@@ -239,6 +239,18 @@ async function testJourney(browser, viewport) {
     );
     assert.equal(await recommended.getAttribute("aria-pressed"), "true");
     await assertLayout(page);
+    const timeline = page.locator("#checkpoints");
+    if (await timeline.evaluate((row) => row.scrollWidth > row.clientWidth)) {
+      await button("Next checkpoints").press("Enter");
+      await page
+        .locator('button[aria-label="Previous checkpoints"]:enabled')
+        .waitFor();
+      await button("Previous checkpoints").click();
+      await page
+        .locator('button[aria-label="Previous checkpoints"]:disabled')
+        .waitFor();
+      assert.equal(await timeline.evaluate((row) => row.scrollLeft), 0);
+    }
     const details = page.getByRole("region", { name: "Checkpoint details" });
     await button(/Route A/).press("Enter");
     await button(/25 mi.*Severe/).press("Enter");
@@ -249,6 +261,11 @@ async function testJourney(browser, viewport) {
     await button("Compare routes").click();
     await page.getByRole("table").waitFor();
     assert.equal(await page.getByRole("rowheader").count(), 3);
+    assert.ok(
+      await page
+        .locator("#comparison")
+        .evaluate((panel) => panel.scrollWidth <= panel.clientWidth),
+    );
     await assertLayout(page);
     const map = await checkForecast(page, calls);
     await explanation.waitFor();
