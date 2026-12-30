@@ -9,6 +9,7 @@ import {
   type Route,
   type Checkpoint,
   type Position,
+  segmentCoordinates,
 } from "./types";
 import { LiveMap } from "./LiveMap";
 
@@ -99,7 +100,7 @@ function Diagram(props: MapProps) {
                   {route.segments.map((segment) => (
                     <polyline
                       key={segment.id}
-                      points={segment.geometry.coordinates
+                      points={segmentCoordinates(route, segment)
                         .map((p) => project(p).join(","))
                         .join(" ")}
                       stroke={risks[segment.risk_level].color}

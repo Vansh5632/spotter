@@ -61,7 +61,8 @@ def _segment_data(identifier: str, index: int, segment: Segment, level: Risk) ->
         "start_checkpoint_id": f"{identifier}-{index}",
         "end_checkpoint_id": f"{identifier}-{index + 1}",
         "distance_miles": segment.length_mm / MM_PER_MILE,
-        "geometry": {"type": "LineString", "coordinates": segment.geometry},
+        "vertex_start": segment.vertex_start,
+        "vertex_end": segment.vertex_end,
         "risk_level": level,
         "risk_score": level.score,
     }

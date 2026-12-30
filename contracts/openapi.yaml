@@ -283,12 +283,13 @@ components:
         reasons: { type: array, items: { type: string } }
     Segment:
       type: object
-      required: [id, start_checkpoint_id, end_checkpoint_id, geometry, distance_miles, risk_level, risk_score]
+      required: [id, start_checkpoint_id, end_checkpoint_id, vertex_start, vertex_end, distance_miles, risk_level, risk_score]
       properties:
         id: { type: string }
         start_checkpoint_id: { type: string }
         end_checkpoint_id: { type: string }
-        geometry: { $ref: "#/components/schemas/LineString" }
+        vertex_start: { type: integer, minimum: 0 }
+        vertex_end: { type: integer, minimum: 0 }
         distance_miles: { type: number, exclusiveMinimum: 0 }
         risk_level: { $ref: "#/components/schemas/RiskLevel" }
         risk_score: { type: [integer, "null"], minimum: 1, maximum: 5 }

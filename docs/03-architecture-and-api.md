@@ -6,7 +6,7 @@
 |---|---|
 | Backend | Python, Django, Django REST Framework, Gunicorn |
 | Data | PostgreSQL, Django ORM; database-backed cache initially |
-| External HTTP | HTTPX with timeouts, bounded concurrency/retries |
+| External HTTP | One process-wide HTTPX client with 8 s overall and 3 s connect timeouts, bounded retries |
 | Geospatial | Shapely for geometry/corridor operations, Pyproj for projection/transformation |
 | Geocoding / routing | TomTom Search/Geocoding and Routing (truck mode) |
 | Forecasts | Open-Meteo hosted forecast API, subject to account/use terms |
@@ -72,7 +72,7 @@ Canonical ID format: opaque UUID-like IDs. Store timestamps as timezone-aware UT
 | Checkpoint | id, route_id, sequence, latitude, longitude, distance_from_origin_miles, elapsed_seconds, eta, weather, risk; timezone or explicit UTC display fallback |
 | Weather | wind_speed_mph, rain_intensity_in_hr, snow_intensity_in_hr (nullable), forecast_time, precipitation_period_start/end, forecast_issued_at nullable, retrieved_at, provider, data_status, source metadata as permitted |
 | Checkpoint risk | wind_risk, load_adjusted_wind_risk, rain_risk, snow_risk, final_risk, risk_score nullable, reasons[] |
-| Segment | id, route_id, start/end checkpoint IDs, geometry LineString, distance_miles, risk_level, risk_score nullable |
+| Segment | id, start/end checkpoint IDs, vertex_start/vertex_end indices into the route LineString, distance_miles, risk_level, risk_score nullable. The client rebuilds the drawn slice as start checkpoint, `route.geometry.coordinates[vertex_start:vertex_end]`, end checkpoint. |
 | Route summary | total_distance_miles, total_duration_seconds, arrival_time, low/moderate/high/severe/no_travel/unknown_miles, average_risk nullable, weather_complete, eligibility_status, eligibility_reasons[] |
 | Recommendation | journey_id, recommended_route_ids[], ranked_route_ids[], excluded_routes with reasons[], status, explanation; equal-ranking groups may be added |
 | Heatmap (transient) | corridor_geometry, grid_points[], reference/forecast_start_time, forecast_hours=48, frame_count=49, variables[], timestamped values, availability/provenance, units |
@@ -83,7 +83,7 @@ Risk enums: LOW, MODERATE, HIGH, SEVERE, NO_TRAVEL, UNKNOWN; ordinal scores 1–
 
 Planned relational schema: journeys -> routes (1:N), routes -> checkpoints and segments (1:N each), journey -> recommendation snapshot. Store weather/risk per checkpoint and route summary in structured columns or validated JSON fields; geometry/progress via JSON fields initially; use FKs, ordered checkpoint sequence, indexes on journey/route and session ownership. Use unique constraints where meaningful (e.g. route checkpoint sequence). PostGIS is optional and not selected for initial implementation. Use consistent canonical summary data to avoid divergence.
 
-Weather cache table/Django DB cache has provider/normalized request keys, values, issued/retrieved metadata and expiry; no indefinite raw provider response retention. Heatmap frames cached temporarily. Persist immutable journey evaluations for retrieval/debugging where terms allow; do not silently overwrite original forecasts or serve them as current. If provider terms restrict storage, keep only permissible derived data and short-lived responses, document the limitation, and revisit retrieval UX.
+Weather cache table/Django DB cache has provider/normalized request keys, values, issued/retrieved metadata and expiry; no indefinite raw provider response retention. Heatmap frames cached temporarily. Normalized TomTom candidates are cached for 10 minutes, keyed by origin, destination, departure and the truck routing parameters; load and checkpoint spacing stay out of that key. Empty or failed routing responses are not stored. Persist immutable journey evaluations for retrieval/debugging where terms allow; do not silently overwrite original forecasts or serve them as current. If provider terms restrict storage, keep only permissible derived data and short-lived responses, document the limitation, and revisit retrieval UX.
 
 Use short database transactions to commit coherent journey results; perform network requests outside transactions. Keep failure state and warnings, avoid partial records that look completed. Limit anonymous access to its own session, audit/admin procedures separate; no product authentication screens.
 

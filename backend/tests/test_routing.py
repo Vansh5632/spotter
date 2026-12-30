@@ -47,6 +47,9 @@ def test_curved_path_and_uneven_speed() -> None:
     assert segments[0].geometry[1] == geometry[1]
     assert points[2].position == geometry[2]
     assert all(a.geometry[-1] == b.geometry[0] for a, b in zip(segments, segments[1:], strict=False))
+    for segment, start, end in zip(segments, points, points[1:], strict=False):
+        rebuilt = (start.position, *geometry[segment.vertex_start : segment.vertex_end], end.position)
+        assert rebuilt == segment.geometry
     segment_lons, segment_lats = zip(*segments[0].geometry, strict=True)
     span_lons, span_lats = zip(*geometry[:3], strict=True)
     assert GEOD.line_length(segment_lons, segment_lats) == pytest.approx(GEOD.line_length(span_lons, span_lats) / 2)

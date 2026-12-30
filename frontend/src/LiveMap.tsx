@@ -3,7 +3,7 @@ import { CornersOutIcon } from "@phosphor-icons/react/CornersOut";
 import type { Map as SDKMap, GeoJSONSource } from "@maptiler/sdk";
 import { Button } from "./components/ui/button";
 import { bounds, type MapProps } from "./JourneyMap";
-import { risks } from "./types";
+import { risks, segmentCoordinates } from "./types";
 import { Forecast } from "./Forecast";
 
 const fit = (map: SDKMap, props: Pick<MapProps, "trip" | "routes">) => {
@@ -204,7 +204,10 @@ export function LiveMap(
       const priority = routeId === active ? 1 : 0;
       const lines = route.segments.map((segment) => ({
         type: "Feature" as const,
-        geometry: segment.geometry,
+        geometry: {
+          type: "LineString" as const,
+          coordinates: segmentCoordinates(route, segment),
+        },
         properties: {
           color: risks[segment.risk_level].color,
           routeId,

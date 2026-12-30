@@ -5,6 +5,7 @@ from unittest.mock import patch
 import httpx
 import pytest
 
+import provider_http
 from provider_http import ProviderError, get_json
 
 
@@ -57,3 +58,11 @@ def test_invalid_json() -> None:
     ):
         get_json("https://example.test", [], provider="Open-Meteo")
     assert error.value.status == 502
+
+
+def test_reuses_one_client() -> None:
+    """Keep a single pooled client instead of opening a new connection per call."""
+    with patch.object(provider_http._CLIENT, "get", return_value=httpx.Response(200, json={"ok": True})) as get:
+        assert get_json("https://example.test", [], provider="Open-Meteo") == {"ok": True}
+        assert get_json("https://example.test", [], provider="Open-Meteo") == {"ok": True}
+        assert get.call_count == 2

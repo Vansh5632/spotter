@@ -9,7 +9,9 @@ from django.db import IntegrityError
 from django.test import Client, override_settings
 
 from evaluation import Candidate, Weather
-from journeys.models import Journey, Route, WeatherSample
+from journey_inputs import parse_journey
+from journeys.models import Journey, Route, RouteSample, WeatherSample
+from journeys.route_cache import cached_routes
 from journeys.weather_cache import cached_forecast
 from provider_http import ProviderError
 from routing import MM_PER_MILE, Checkpoint, Progress, RoutePath
@@ -157,6 +159,33 @@ def test_provider_failure_and_rollback(client: Client) -> None:
         with patch("open_meteo.forecast", return_value={}), pytest.raises(IntegrityError):
             client.post(URL, REQUEST, content_type="application/json")
     assert not Journey.objects.exists()
+
+
+@override_settings(TOMTOM_API_KEY="test")
+def test_route_cache_reuses_normalized_candidates(client: Client) -> None:
+    """Repeat routing inputs skip TomTom until the short TTL expires."""
+    journey = parse_journey(REQUEST, now=NOW)
+    candidates = [Candidate("A", PATH), Candidate("B", PATH, detour=True)]
+    with (
+        patch("django.utils.timezone.now", return_value=NOW),
+        patch("tomtom.truck_routes", return_value=candidates) as routes,
+        patch("open_meteo.forecast", side_effect=lambda points: dict.fromkeys(points, SAMPLE)),
+    ):
+        first = client.post(URL, REQUEST, content_type="application/json")
+        assert first.status_code == 201
+        routes.assert_called_once()
+        second = client.post(URL, {**REQUEST, "load_weight_lbs": 1000}, content_type="application/json")
+        assert second.status_code == 201
+        routes.assert_called_once()
+        assert cached_routes(journey, "test") == candidates
+        with patch("django.utils.timezone.now", return_value=NOW + timedelta(minutes=10)):
+            third = client.post(URL, REQUEST, content_type="application/json")
+        assert third.status_code == 201
+        assert routes.call_count == 2
+        later = {**REQUEST, "departure_time": "2027-01-01T15:00:00Z"}
+        assert client.post(URL, later, content_type="application/json").status_code == 201
+        assert routes.call_count == 3
+    assert RouteSample.objects.count() == 2
 
 
 def test_cache_expiry() -> None:

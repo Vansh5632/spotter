@@ -74,7 +74,12 @@ def test_route_example(route_id: str, minutes: list[int], miles: list[int], aver
     for segment, start, end in zip(segments, points[:-1], points[1:], strict=True):
         assert segment["start_checkpoint_id"] == start["id"]
         assert segment["end_checkpoint_id"] == end["id"]
-        assert segment["geometry"]["coordinates"] == [[point["longitude"], point["latitude"]] for point in (start, end)]
+        drawn = [
+            [start["longitude"], start["latitude"]],
+            *route["geometry"]["coordinates"][segment["vertex_start"] : segment["vertex_end"]],
+            [end["longitude"], end["latitude"]],
+        ]
+        assert drawn == [[point["longitude"], point["latitude"]] for point in (start, end)]
     for level, expected in zip(["low", "moderate", "high", "severe", "no_travel", "unknown"], miles, strict=True):
         assert summary[f"{level}_miles"] == expected
         assert sum(s["distance_miles"] for s in segments if s["risk_level"] == level.upper()) == expected

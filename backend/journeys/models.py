@@ -58,3 +58,11 @@ class WeatherSample(models.Model):
     key = models.CharField(max_length=64, primary_key=True)
     data = models.JSONField()
     expires_at = models.DateTimeField(db_index=True)
+
+
+class RouteSample(models.Model):
+    """Normalized truck routes, keyed by the routing inputs that produced them."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    data = models.JSONField()
+    expires_at = models.DateTimeField(db_index=True)

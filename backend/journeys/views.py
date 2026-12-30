@@ -23,6 +23,7 @@ from evaluation import evaluate
 from journey_inputs import parse_journey, timezone_for
 from journeys import storage
 from journeys.models import Journey
+from journeys.route_cache import cached_routes
 from journeys.weather_cache import cached_forecast, cached_frames
 from provider_http import ProviderError
 from routing import MM_PER_MILE
@@ -89,7 +90,7 @@ class JourneyView(ProviderView):
         except ValueError as exc:
             return Response({"code": "INVALID_INPUT", "message": str(exc)}, status=400)
         storage.purge_expired()
-        routes = tomtom.truck_routes(journey, self.key)
+        routes = cached_routes(journey, self.key)
         spacing = journey.checkpoint_interval_miles * MM_PER_MILE
         if sum((r.path.length_mm + spacing - 1) // spacing + 1 for r in routes) > 1000:
             return Response({"code": "TRIP_TOO_LONG", "message": "Choose wider spacing or a shorter trip."}, status=400)

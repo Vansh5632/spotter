@@ -47,6 +47,8 @@ class Segment:
 
     geometry: tuple[Position, ...]
     length_mm: int
+    vertex_start: int
+    vertex_end: int
 
 
 def _lengths(geometry: tuple[Position, ...]) -> list[float]:
@@ -114,11 +116,14 @@ def checkpoints(path: RoutePath, departure: datetime, interval_miles: int) -> tu
         elapsed = start.seconds + fraction * (end.seconds - start.seconds) if timed or target == 0 else None
         eta = departure + timedelta(seconds=elapsed) if elapsed is not None else None
         if points:
-            vertices = path.geometry[bisect_right(lengths, previous) : bisect_right(lengths, offset)]
+            vertex_start = bisect_right(lengths, previous)
+            vertex_end = bisect_right(lengths, offset)
+            vertices = path.geometry[vertex_start:vertex_end]
             if vertices and vertices[-1] == position:
                 vertices = vertices[:-1]
+                vertex_end -= 1
             geometry = (points[-1].position, *vertices, position)
-            segments.append(Segment(geometry, target - points[-1].distance_mm))
+            segments.append(Segment(geometry, target - points[-1].distance_mm, vertex_start, vertex_end))
         points.append(Checkpoint(position, target, elapsed, eta))
         previous = offset
     return points, segments

@@ -110,7 +110,7 @@ def _measure(
 
 
 def _benchmark(miles: int, spacing: int) -> None:
-    from journeys.models import WeatherSample
+    from journeys.models import RouteSample, WeatherSample
 
     request, routes = _trip(miles, spacing)
     samples: dict[str, list[tuple[float, int, int]]] = {}
@@ -124,6 +124,7 @@ def _benchmark(miles: int, spacing: int) -> None:
 
         for index in range(RUNS):
             WeatherSample.objects.all().delete()
+            RouteSample.objects.all().delete()
             weather.reset_mock()
             cold = _measure(samples, "evaluate_cold", evaluate, 201)
             calls = weather.call_count

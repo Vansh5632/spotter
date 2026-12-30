@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.renderers import JSONRenderer
 
-from journeys.models import Checkpoint, Journey, Route, Segment, WeatherSample
+from journeys.models import Checkpoint, Journey, Route, RouteSample, Segment, WeatherSample
 
 
 def purge_expired() -> None:
@@ -17,6 +17,7 @@ def purge_expired() -> None:
     now = timezone.now()
     Journey.objects.filter(expires_at__lte=now).delete()
     WeatherSample.objects.filter(expires_at__lte=now).delete()
+    RouteSample.objects.filter(expires_at__lte=now).delete()
 
 
 @transaction.atomic
