@@ -1,6 +1,6 @@
 # 07 — Implementation roadmap
 
-**Status:** sequencing history. Local implementation of P0–P6 is done. P7 hosted delivery remains open.
+**Status:** sequencing history. Local implementation of P0–P6 is done. The P7 application is live. Submission still requires the walkthrough.
 
 ## What shipped
 
@@ -18,7 +18,7 @@
 
 | Step | Work package | Remaining evidence |
 |---|---|---|
-| P7 | One-host deployment and delivery | Approved EC2/DNS/TLS, hosted URL, production cache check, provider rights, Loom 5–10 min |
+| P7 | One-host deployment and delivery | Provider rights, Loom 5–10 min |
 
 ## Release acceptance mapped to rubric
 
@@ -29,4 +29,4 @@
 | 15% code quality | Modular typed contract, provider-independent algorithm, tests, clear constraints, reproducible setup and code style |
 | 5% documentation and walkthrough | README, assumptions, actual test reports, hosted URL and 5–10 min Loom walkthrough |
 
-Local source, tests and measurements exist. Hosted URL and Loom are still outstanding.
+The [hosted app](https://13.58.127.210/) and [release evidence](release.md) are available. The Loom walkthrough is outstanding.

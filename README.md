@@ -4,7 +4,7 @@ Spotter uses TomTom truck routes, Open-Meteo hourly forecasts and the MapTiler S
 
 **Goal** — Help a truck driver compare route alternatives by weather at estimated arrival times, load-aware risk and travel duration. The [assignment requirements](docs/01-requirements.md) and [project instructions](AGENTS.md) define the scope.
 
-**Current status** — Local development checks passed on 30 December 2026. The [release workflow](.github/workflows/deploy.yml) checks `main`, builds the images on GitHub Actions, publishes them to GHCR and deploys them to EC2 over SSH. A local SSH drill verified the first release, an upgrade, a PostgreSQL backup and automatic rollback after a failed frontend check. The [release guide](docs/release.md) covers the Ohio `t3.small` host, recovery and demo. Hosted verification and the Loom recording remain pending.
+**Live assessment** — [Open Spotter](https://13.58.127.210/). The [release workflow](.github/workflows/deploy.yml) runs checks on `main`, builds the images on GitHub Actions, publishes them to GHCR and deploys them to EC2 over SSH. See the [release guide](docs/release.md) for host configuration, recovery and the demo outline.
 
 ## Run locally
 
@@ -86,7 +86,7 @@ docker compose exec -T frontend npm test
 docker compose exec -T frontend npm run build
 ```
 
-On 30 December 2026 these local checks passed: 238 Pytest cases and 12 Vitest cases, plus Django checks, Ruff, mypy, ESLint, Prettier, TypeScript and the Vite build. Direct health requests returned `{"status":"ok"}`. Playwright passed at desktop and mobile sizes with intercepted providers, including refresh after evaluation. Locust and Lighthouse were not rerun after the segment contract change. See the [performance report](docs/performance-results.md).
+On 30 December 2026 the [deployment checks](https://github.com/Vansh5632/spotter/actions/runs/52802348071) passed 240 Pytest cases and 12 Vitest cases, plus Django checks, Ruff, mypy, ESLint, Prettier, TypeScript and the Vite build. Direct health requests returned `{"status":"ok"}`. Playwright passed at desktop and mobile sizes with intercepted providers, including refresh after evaluation. Locust and Lighthouse were not rerun after the segment contract change. See the [performance report](docs/performance-results.md).
 
 The backend uses Python 3.12, Django 5.2.20, DRF 3.18.3 and [uv.lock](backend/uv.lock). The frontend uses Node 22, React 19, TypeScript and Vite with [package-lock.json](frontend/package-lock.json). For host development, run `uv sync --locked` in `backend/` and `npm ci` in `frontend/`. Use Compose for database tests. A fresh host checkout needs `npm run generate:types` before editor type checking.
 
@@ -154,4 +154,4 @@ flowchart TD
 - Three routes requested; actual valid alternatives may be fewer. Never fabricate routes.
 - Route risk is based on checkpoint arrival times; the 0–48 hour slider is a separate forecast visualization.
 - PostgreSQL is a selected persistence layer, not where business rules are implemented.
-- Hosting and the Loom recording require a deployment target.
+- The hosted app is available. The Loom recording remains outstanding.

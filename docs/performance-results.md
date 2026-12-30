@@ -1,6 +1,6 @@
 # Local verification and performance
 
-Measured on 30 December 2026 on Linux x86-64 with an Intel Core i7-14700HX, PostgreSQL 17, Django 5.2, DRF 3.18.3, Chromium and Playwright 1.61.1. These are local results. See the [test goals](05-performance-and-testing.md) and [production checks](06-deployment-and-monorepo.md#production-forecast-cache-verification).
+Measured on 30 December 2026 on Linux x86-64 with an Intel Core i7-14700HX, PostgreSQL 17, Django 5.2, DRF 3.18.3, Chromium and Playwright 1.61.1. The benchmark and Lighthouse results below are local. See the [test goals](05-performance-and-testing.md) and [production checks](06-deployment-and-monorepo.md#production-forecast-cache-verification).
 
 ## API benchmark
 
@@ -38,4 +38,10 @@ For a 42 × 18 synthetic raster with 306 active cells, 48 consecutive updates to
 
 Live Chicago–Detroit, after clearing the weather and route caches, used departure `2026-12-30T18:00:44Z`, 25 mi spacing and 45,000 lb. One earlier attempt the same session failed when both Open-Meteo tries hit the 8 s overall timeout. The completed cold evaluation took 4,952 ms and returned 351,914 bytes for three routes with 4,522, 5,042 and 5,406 vertices. Segment objects no longer contained `geometry`. TomTom took 2,825 ms; the 39-checkpoint Open-Meteo batch took 1,595 ms. The immediate repeat took 173 ms, skipped TomTom, and reused all 39 weather samples. The cold heatmap took 4,983 ms for 49 frames and seven sequential Open-Meteo batches of 1,180, 1,132, 842, 592, 369, 413 and 210 ms, with no connect timeout on that run. The cached heatmap took 41 ms. Production Nginx still enables gzip for JSON; that setting was not changed. An earlier live overlay measurement took 9.56 s including one retry, with cached responses at 77 and 108 ms.
 
-The Vite build produced 144.15 kB gzip for the entry script and 436.46 kB for the lazy-loaded SDK. Lighthouse 13.9.1 scored 100 for performance and accessibility on the initial static planner with the diagram fallback. Largest contentful paint was 0.9 s, blocking time 10 ms and layout shift zero. These scores cover the initial screen only and were not rerun after this change. Hosted latency, forecast issuance age and cache expiry still require verification.
+The Vite build produced 144.15 kB gzip for the entry script and 436.46 kB for the lazy-loaded SDK. Lighthouse 13.9.1 scored 100 for performance and accessibility on the initial static planner with the diagram fallback. Largest contentful paint was 0.9 s, blocking time 10 ms and layout shift zero. These scores cover the initial screen only and were not rerun after this change. Forecast issuance age remains unknown. See the production checks below.
+
+## Hosted verification
+
+On 30 December 2026, [the EC2 release](https://github.com/Vansh5632/spotter/actions/runs/52802348071) passed 240 backend tests, 12 frontend tests and both browser workflows. The live Chicago–Detroit journey used 45,000 lb, 25-mile spacing and a departure of 31 December at 08:00 Chicago time. The three eligible routes had 13, 14 and 15 checkpoints. Segment distances and risk miles reconciled with each route total. All three scored Low, and Route A won by 22 minutes 36 seconds over Route B.
+
+On the live MapTiler basemap, one forecast request loaded all 49 positions. Moving to +48 hours and switching layers preserved the recommendation. A second browser session received HTTP 404 for the first session’s overlay. The mobile viewport measured 390 CSS pixels without horizontal page overflow.

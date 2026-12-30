@@ -181,6 +181,7 @@ export function LiveMap(
       element.className = index ? "pin end" : "pin";
       const label = document.createElement("span");
       label.textContent = place.name;
+      label.title = place.name;
       element.append(label);
       return new sdk.MarkerMLGL({ element })
         .setLngLat([place.longitude, place.latitude])

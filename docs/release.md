@@ -1,6 +1,6 @@
 # Spotter release guide
 
-Local verification used a dedicated Compose project, a self-signed certificate, loopback ports, synthetic credentials and a disposable PostgreSQL volume. The [performance report](performance-results.md) includes real provider measurements from development. An authorized EC2 host, DNS, TLS certificate and provider account permissions are required for public delivery.
+Local verification used a dedicated Compose project, a self-signed certificate, loopback ports, synthetic credentials and a disposable PostgreSQL volume. The [performance report](performance-results.md) includes real provider measurements from development. The [hosted assessment](https://13.58.127.210/) uses an Elastic IP with a trusted TLS certificate. Provider account permissions remain a separate check.
 
 ## Application and API
 
@@ -17,7 +17,7 @@ The browser uses the server's recommendation. Missing data can make a route inco
 
 ## Single EC2 release
 
-The target is one Ubuntu LTS `t3.small` in Ohio (`us-east-2`) with 2 GiB RAM. Confirm storage, spending, DNS, TLS and [provider permissions](08-decisions-and-references.md) before provisioning. Install Docker Engine, Compose v2, curl and flock. Allow inbound HTTP and HTTPS. Restrict SSH to the operator's IP. Keep the database and Gunicorn private.
+The deployed host is one Ubuntu 24.04 `t3.small` in Ohio (`us-east-2`) with 2 GiB RAM. The 30 GB encrypted gp3 disk holds the PostgreSQL volume. See the [provider permissions](08-decisions-and-references.md) checklist. Install Docker Engine, Compose v2, curl and flock. Allow inbound HTTP and HTTPS. Restrict SSH to the operator's IP. Keep the database and Gunicorn private.
 
 ### Prepare the host
 
@@ -50,14 +50,15 @@ For a static IPv4 address, Certbot uses the short-lived IP certificate profile. 
 On EC2, inspect the running release from its extracted directory with `SPOTTER_ENV` set as above.
 
 ```sh
-cat "$HOME/.config/spotter/current-release"
+export SPOTTER_RELEASE="$(cat "$HOME/.config/spotter/current-release")"
+cd "$HOME/spotter/releases/$SPOTTER_RELEASE"
 docker compose --env-file "$SPOTTER_ENV" ps
 docker compose --env-file "$SPOTTER_ENV" exec -T nginx nginx -t
 ```
 
 Gunicorn uses two workers. Nginx redirects HTTP, enforces TLS and forwards the actual client IP. The API has a 64 KiB body limit and per-IP rate controls. Compose rotates container logs. Deployment checks report W005 and W021 because HSTS covers only the selected host without subdomain enforcement or preload.
 
-**Local release drill** — On 30 December 2026, a loopback SSH server accepted the test archive. The first release and a subsequent upgrade served the frontend and returned `{"status":"ok"}`. An update with the frontend script removed failed as expected. The script restored both previous image tags and the health endpoint recovered. PostgreSQL backup listings passed. The GitHub-hosted run, actual EC2 capacity and public TLS remain unverified.
+**Local release drill** — On 30 December 2026, a loopback SSH server accepted the test archive. The first release and a subsequent upgrade served the frontend and returned `{"status":"ok"}`. An update with the frontend script removed failed as expected. The script restored both previous image tags and the health endpoint recovered. PostgreSQL backup listings passed. The [first GitHub deployment](https://github.com/Vansh5632/spotter/actions/runs/52802348071) subsequently verified both GHCR images, SSH access, migrations and public TLS on EC2. The workflow removed its temporary SSH rule after deployment.
 
 Verify the public certificate and health endpoint, then submit a real trip. Inspect the map, ETA, risk totals, exclusions, forecast controls and browser console. Confirm a second session cannot load the first session's heatmap, and that heatmap access ends after expiry. Follow the [production cache check](06-deployment-and-monorepo.md#production-forecast-cache-verification) and record the original retrieval timestamp, expiry and provider calls. Review disk space, provider quotas and error rates. After renewing certificates, reload Nginx using `docker compose --env-file "$SPOTTER_ENV" exec -T nginx nginx -s reload`.
 

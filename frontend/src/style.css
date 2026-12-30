@@ -108,6 +108,7 @@ h3 {
   color: var(--color-secondary);
 }
 .trip-summary p:first-of-type {
+  display: block;
   font-size: 16px;
   font-weight: 750;
   color: var(--color-ink);
@@ -400,7 +401,9 @@ h3 {
   overflow-wrap: anywhere;
 }
 .trip-summary p svg {
-  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline: 4px;
 }
 .route-card {
   overflow-wrap: anywhere;
@@ -638,6 +641,9 @@ h3 {
   bottom: 25px;
   left: 50%;
   transform: translateX(-50%);
+  max-width: clamp(96px, 12vw, 160px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   padding: 4px 8px;
   border-radius: 6px;

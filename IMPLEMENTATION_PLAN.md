@@ -68,17 +68,18 @@ The master prompt's Phase 1 covers the repository and contract work in P0. The o
 - [x] Build production images, configure secure same-origin access and run migrations, health checks and shared throttling.
 - [x] Verify an isolated local release, database recreation and backup restoration.
 - [x] Document deployment, API use, limitations and the walkthrough in the [release guide](docs/release.md).
-- [ ] Confirm rights and obtain authorization for EC2, DNS and TLS. Verify the hosted journey, provider usage and [production cache](docs/06-deployment-and-monorepo.md#production-forecast-cache-verification).
+- [x] Deploy to the approved EC2 host, configure TLS and verify the hosted journey.
+- [ ] Confirm provider account permissions and retention terms.
 
 **Changes** — `docker-compose.yml`, `backend/Dockerfile`, production Django settings, Nginx configuration, deployment and backup scripts, environment template and provider credits. The production network publishes only Nginx. Gunicorn runs as a nonroot user. The release uses host-only HSTS and PostgreSQL for the shared rate counters.
 
 **Verification** — Compose built and started all three services on loopback. TLS, redirect, static assets, gzip, CSRF, invalid host, payload limits, shared heatmap throttling, health and preview exclusion passed. A synthetic session survived database recreation and was restored into a separate database. The release script ran again with no pending migrations. The final run passed 232 backend tests, 11 frontend tests, lint, formatting, type checks and the build. Playwright exercised desktop and mobile against both builds with intercepted providers. One dev mobile run used the diagram. A separate run rendered the geographic overlay at both sizes. Django's deployment check reported W005 and W021 for the host-only HSTS policy. Python runtime and npm scans reported zero known vulnerabilities.
 
-**Skills** — Django Security guided secure proxy and cookie settings. Verification Before Completion guided the local release, restart, recovery and browser checks. Public deployment, cache expiry on the host and the recording await an approved target.
+**Skills** — Django Security guided secure proxy and cookie settings. Verification Before Completion guided the local release, restart, recovery and browser checks. See the current status below for hosted verification.
 
 ## Current status
 
-The repository now contains the application, lockfiles, migrations, tests, Compose files, CI and release scripts. Local verification on 30 December 2026 passed 239 Pytest cases and 13 Vitest cases, plus Django checks, Ruff, mypy, ESLint, Prettier, TypeScript, the Vite build and both health endpoints. Playwright, Locust and Lighthouse were not rerun after the segment contract change. Hosted deploy and the Loom recording remain outstanding.
+The [hosted application](https://13.58.127.210/) runs on one Ohio EC2 instance. The [GitHub deployment](https://github.com/Vansh5632/spotter/actions/runs/52802348071) passed 240 backend tests, 12 frontend tests, both Playwright viewports, Django checks, Ruff, mypy, ESLint, Prettier, TypeScript and the Vite build. The live Chicago–Detroit journey returned three routes and the forecast loaded all 49 frames. See the [production checks](docs/performance-results.md#hosted-verification). The Loom recording remains outstanding.
 
 The [assignment requirements](docs/01-requirements.md) govern explicit requirements. The [project instructions](AGENTS.md), [algorithm](docs/02-core-algorithm.md) and [decision log](docs/08-decisions-and-references.md) govern approved details. The [roadmap](docs/07-implementation-roadmap.md) records what shipped and what remains. Report conflicts for owner resolution before implementing the affected behavior.
 

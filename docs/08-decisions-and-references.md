@@ -29,7 +29,7 @@ Sources: `reference/fs-assessment-spotter.pdf` (original assignment) and owner-a
 | Original industrial-minimal map-first hybrid dashboard, Phosphor, Meteocons, Manrope and IBM Plex Mono | Agreed; replaces earlier Lucide + Inter suggestion |
 | PostgreSQL-backed cache; adaptive heatmap grid; implemented TTLs | Forecast and heatmap samples last 15 minutes. Normalized TomTom routes last 10 minutes. Snapshot lifetime is 15 minutes. Provider permission for these TTLs remains open. |
 | Heatmap hour 0 | Implemented as the UTC hour of evaluation. The slider does not change route recommendation. |
-| Unit, integration, UI/E2E, performance tests; CI | Executed locally. See README, IMPLEMENTATION_PLAN and performance-results. Hosted verification remains pending. |
+| Unit, integration, UI/E2E, performance tests; CI | Executed locally. See README, IMPLEMENTATION_PLAN and performance-results. The first EC2 release passed CI and live journey checks. |
 | Single EC2 host / Compose / Nginx static frontend, Django and PostgreSQL containers | Agreed; one machine, not a single Docker image |
 | EC2 size and region | Owner selected `t3.small` in Ohio (`us-east-2`). GitHub Actions publishes SHA-tagged images to GHCR and deploys them over SSH from `main`. |
 | One monorepo with independent dependencies, root Compose, docs, CI; no Nx/Turborepo | Agreed |
@@ -42,14 +42,14 @@ Do not hide uncertainty behind code. Use explicit acceptance from owner for a ma
 |---|---|
 | Provider credentials, account quotas, licensing and public assessment use | Confirm TomTom usage limits, Open-Meteo noncommercial eligibility or approved plan, MapTiler key/domain and cross-provider overlay/attribution. Confirm permitted retention and cache TTL. |
 | Routing response edge cases | Use the tested TomTom Maps v1 fields. Verify closure, restriction, ferry and wait behavior. Preserve permitted sanitized fixtures. HERE requires owner approval. |
-| Geo/time verification | Coordinate lookup, repeated times and skipped times have unit tests. Hosted Chicago–Detroit verification remains pending. |
+| Geo/time verification | Coordinate lookup, repeated times and skipped times have unit tests. The hosted Chicago–Detroit test returned three routes with 42 checkpoints. |
 | Hourly forecast verification | Test the approved hour boundaries, missing brackets and unit conversion against normalized Open-Meteo responses. |
 | Forecast freshness / coverage | The Chicago and Detroit samples returned 384 hours each without issuance metadata. Check coverage per location. Confirm the provisional 15-minute cache lifetime through the [P7 production check](06-deployment-and-monorepo.md#production-forecast-cache-verification). Record actual model age as unknown when issuance is unavailable. The 48-hour slider does not independently cap journey duration. |
-| Corridor buffer/grid | Implemented Web Mercator buffer and adaptive grid are recorded in IMPLEMENTATION_PLAN. Hosted quota and live overlay checks remain pending. |
+| Corridor buffer/grid | Implemented Web Mercator buffer and adaptive grid are recorded in IMPLEMENTATION_PLAN. The hosted overlay loaded all 49 positions in one browser request. Account quotas still need confirmation. |
 | Route duplication / eligibility | Geometry normalization is implemented and tested. Truck dimensions and gross weight remain unknown. |
 | Data retention and access | Journey snapshots store summaries and the forecast corridor only. Route geometry is not stored on those snapshots, and the planner does not reload a saved evaluation. Forecast samples last 15 minutes. The 10-minute route cache still stores normalized TomTom geometry. Obtain permitted cache retention. Anonymous session ownership and expiry are implemented locally. |
-| Performance and deployment | Verify the EC2 release, TLS renewal and production cache behavior. The frontend builds on GitHub Actions. |
-| Documentation and demo | Local README, OpenAPI, release notes and measurements exist. Complete the hosted URL and Loom. |
+| Performance and deployment | The EC2 release is live. See the [release guide](release.md) for TLS and cache verification. |
+| Documentation and demo | Local README, OpenAPI, release notes and measurements exist. Complete the Loom walkthrough. |
 
 ## 3. Known limitations
 
@@ -58,7 +58,7 @@ Do not hide uncertainty behind code. Use explicit acceptance from owner for a ma
 - Truck mode cannot guarantee permission for all roads without vehicle size, GVW and complete restrictions. Do not pass payload as vehicle total mass.
 - Provider forecasts use time and spatial grid resolution; do not imply real-time radar, sub-hour weather truth or precise dynamic vehicle behavior. Heatmap uses the same source but different sampling/time visualization.
 - No Travel vs Unknown must remain distinct, and both can disqualify recommendation. Historic snapshot is not a refreshed forecast.
-- Single EC2 has single-host availability and capacity limits. Local backup/restore was drilled. Hosted security, production cache expiry and public deployment remain unverified.
+- Single EC2 has single-host availability and capacity limits. Local backup/restore was drilled. The hosted app passed HTTPS, session isolation and deployment checks. See the [release guide](release.md) for details.
 
 ## 4. Reference links used during research
 
