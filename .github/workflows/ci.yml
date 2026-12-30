@@ -22,6 +22,9 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
+      - name: Install browser test dependencies before Compose mounts the frontend
+        working-directory: frontend
+        run: npm ci
       - name: Create ephemeral local credentials
         run: |
           umask 077
@@ -50,6 +53,5 @@ jobs:
       - name: Test desktop and mobile journeys with intercepted providers
         working-directory: frontend
         run: |
-          npm ci
           npx playwright install --with-deps chromium
           npm run test:e2e
