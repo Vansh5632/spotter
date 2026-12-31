@@ -1,7 +1,7 @@
 # AGENTS.md — Weather-Aware Truck Routing
 
 **Project:** Spotter full-stack developer assessment  
-**Status:** Deployed on 2026-12-30. The [live app](https://13.58.127.210/) passed the Chicago–Detroit journey and forecast checks. See the [release guide](docs/release.md) for deployment and recovery. The Loom recording is pending.
+**Status:** Deployed on 2026-12-30. The [live app](https://spotter-assignment.vansh.si/) passed the Chicago–Detroit journey and forecast checks. See the [release guide](docs/release.md) for deployment and recovery. The Loom recording is pending.
 
 ## Read before changing the repo
 

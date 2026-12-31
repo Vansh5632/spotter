@@ -126,7 +126,7 @@ Commit only templates with placeholders. Do not bake server keys into images or 
 7. If an update fails, retain redacted logs and restore prior image/config as appropriate. Never blindly delete persistent volumes.
 8. Document recovery, volume restore, restart and redeploy. Monitor disk, DB/cache growth, CPU/RAM and provider quotas.
 
-Backups can contain session data, location data, unexpired snapshots and unexpired route-cache rows. The deployed host is a `t3.small` in Ohio (`us-east-2`) with 30 GB encrypted gp3 storage and a TLS certificate for its Elastic IP. Do not allocate paid resources or change a live environment without authorization.
+Backups can contain session data, location data, unexpired snapshots and unexpired route-cache rows. The deployed host is a `t3.small` in Ohio (`us-east-2`) with 30 GB encrypted gp3 storage and a TLS certificate for the reviewer hostname. Do not allocate paid resources or change a live environment without authorization.
 
 ### Production forecast cache verification
 
@@ -147,6 +147,6 @@ Check the live response for issuance metadata. If absent, keep `forecast_issued_
 ## 6. Submission deliverables
 
 - GitHub monorepo with code, lockfiles, migration files, setup/env docs, tests, source overview, algorithms and assumptions, deployment and troubleshooting.
-- [Hosted HTTPS application](https://13.58.127.210/).
+- [Hosted HTTPS application](https://spotter-assignment.vansh.si/).
 - 5–10 minute Loom walkthrough. Still outstanding.
 - Genuine measured benchmarks and test outcomes. Local results are in [performance-results.md](performance-results.md).

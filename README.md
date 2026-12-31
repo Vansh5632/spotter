@@ -4,7 +4,7 @@ Spotter uses TomTom truck routes, Open-Meteo hourly forecasts and the MapTiler S
 
 **Goal** — Help a truck driver compare route alternatives by weather at estimated arrival times, load-aware risk and travel duration. The [assignment requirements](docs/01-requirements.md) and [project instructions](AGENTS.md) define the scope.
 
-**Live assessment** — [Open Spotter](https://13.58.127.210/). The [release workflow](.github/workflows/deploy.yml) runs checks on `main`, builds the images on GitHub Actions, publishes them to GHCR and deploys them to EC2 over SSH. See the [release guide](docs/release.md) for host configuration, recovery and the demo outline.
+**Live assessment** — [Open Spotter](https://spotter-assignment.vansh.si/). The [release workflow](.github/workflows/deploy.yml) runs checks on `main`, builds the images on GitHub Actions, publishes them to GHCR and deploys them to EC2 over SSH. See the [release guide](docs/release.md) for host configuration, recovery and the demo outline.
 
 ## Run locally
 

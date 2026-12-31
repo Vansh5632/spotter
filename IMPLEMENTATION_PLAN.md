@@ -79,7 +79,7 @@ The master prompt's Phase 1 covers the repository and contract work in P0. The o
 
 ## Current status
 
-The [hosted application](https://13.58.127.210/) runs on one Ohio EC2 instance. The [GitHub deployment](https://github.com/Vansh5632/spotter/actions/runs/52802348071) passed 240 backend tests, 12 frontend tests, both Playwright viewports, Django checks, Ruff, mypy, ESLint, Prettier, TypeScript and the Vite build. The live Chicago–Detroit journey returned three routes and the forecast loaded all 49 frames. See the [production checks](docs/performance-results.md#hosted-verification). The Loom recording remains outstanding.
+The [hosted application](https://spotter-assignment.vansh.si/) runs on one Ohio EC2 instance. The [GitHub deployment](https://github.com/Vansh5632/spotter/actions/runs/52802348071) passed 240 backend tests, 12 frontend tests, both Playwright viewports, Django checks, Ruff, mypy, ESLint, Prettier, TypeScript and the Vite build. The live Chicago–Detroit journey returned three routes and the forecast loaded all 49 frames. See the [production checks](docs/performance-results.md#hosted-verification). The Loom recording remains outstanding.
 
 The [assignment requirements](docs/01-requirements.md) govern explicit requirements. The [project instructions](AGENTS.md), [algorithm](docs/02-core-algorithm.md) and [decision log](docs/08-decisions-and-references.md) govern approved details. The [roadmap](docs/07-implementation-roadmap.md) records what shipped and what remains. Report conflicts for owner resolution before implementing the affected behavior.
 

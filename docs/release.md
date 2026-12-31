@@ -1,6 +1,6 @@
 # Spotter release guide
 
-Local verification used a dedicated Compose project, a self-signed certificate, loopback ports, synthetic credentials and a disposable PostgreSQL volume. The [performance report](performance-results.md) includes real provider measurements from development. The [hosted assessment](https://13.58.127.210/) uses an Elastic IP with a trusted TLS certificate. Provider account permissions remain a separate check.
+Local verification used a dedicated Compose project, a self-signed certificate, loopback ports, synthetic credentials and a disposable PostgreSQL volume. The [performance report](performance-results.md) includes real provider measurements from development. The [hosted assessment](https://spotter-assignment.vansh.si/) uses a DNS A record pointing at the EC2 Elastic IP and a trusted hostname certificate. Provider account permissions remain a separate check.
 
 ## Application and API
 
@@ -45,7 +45,7 @@ The GitHub `production` environment accepts only `main`. It holds the SSH key, p
 
 EC2 pulls the tagged images using a temporary GHCR login. The release locks, checks the database, takes an update backup, runs migrations and verifies Nginx, the frontend and HTTPS health before recording the SHA in `~/.config/spotter/current-release`.
 
-For a static IPv4 address, Certbot uses the short-lived IP certificate profile. Nginx serves ACME challenges from `/var/lib/spotter-acme` on port 80. The renewal hook installs the updated files in `/etc/spotter/tls` and reloads Nginx. Check the renewal timer and run a renewal dry run after deployment.
+The [hostname rollout](https://github.com/Vansh5632/spotter/actions/runs/52938421307) configured the single Django host and HTTPS origin as `spotter-assignment.vansh.si`. Nginx serves ACME challenges from `/var/lib/spotter-acme` on port 80. Certbot renews the hostname certificate and the short-lived certificate for the previous IP address. The deploy hook copies these into `/etc/spotter/domain-tls` and its `redirects/` subdirectory, then tests and reloads Nginx. The optional redirect configuration in that subdirectory returns HTTP 308 to the hostname, preserving the path and query string. The hostname renewal simulation and the live browser journey passed on 31 December 2026.
 
 On EC2, inspect the running release from its extracted directory with `SPOTTER_ENV` set as above.
 

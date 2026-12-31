@@ -29,4 +29,4 @@
 | 15% code quality | Modular typed contract, provider-independent algorithm, tests, clear constraints, reproducible setup and code style |
 | 5% documentation and walkthrough | README, assumptions, actual test reports, hosted URL and 5–10 min Loom walkthrough |
 
-The [hosted app](https://13.58.127.210/) and [release evidence](release.md) are available. The Loom walkthrough is outstanding.
+The [hosted app](https://spotter-assignment.vansh.si/) and [release evidence](release.md) are available. The Loom walkthrough is outstanding.
